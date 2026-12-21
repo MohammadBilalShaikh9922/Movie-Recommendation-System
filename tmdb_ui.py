@@ -229,3 +229,4 @@ def render_movie_details_dialog(title):
 def render_movie_details(title):
     """Keep the existing inline movie-details display available."""
     _render_movie_details_content(title)
+
