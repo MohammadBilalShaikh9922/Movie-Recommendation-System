@@ -2,7 +2,7 @@
 # ============================================================
 # CINEMATCH AI
 # PREMIUM MOVIE DISCOVERY PLATFORM
-# Version 4.0
+# Version 4.2
 # ============================================================
 
 import html
@@ -40,7 +40,6 @@ st.markdown("""
 :root {
     --bg: #080a10;
     --panel: #111724;
-    --panel2: #171f2e;
     --gold: #e9b44c;
     --gold-light: #ffd477;
     --text: #f5f6fa;
@@ -157,7 +156,6 @@ p, label, span {
 }
 
 .movie-card {
-    position: relative;
     background: linear-gradient(145deg, #1a2231, #111722);
     border: 1px solid rgba(255,255,255,.075);
     border-radius: 17px;
@@ -351,9 +349,11 @@ def extract_year(title):
     return None
 
 
-movies["year"] = movies["title"].apply(extract_year)
 movies["title"] = movies["title"].astype(str)
 movies["genre"] = movies["genre"].fillna("Unknown").astype(str)
+movies["year"] = movies["title"].apply(extract_year)
+
+movies = movies.drop_duplicates(subset=["title"]).reset_index(drop=True)
 
 available_years = sorted(
     movies["year"].dropna().astype(int).unique().tolist()
@@ -370,12 +370,28 @@ defaults = {
     "watchlist": [],
     "selected_movie": None,
     "random_movie": None,
-    "discover_page": 1
+    "discover_page": 1,
+    "Navigation": "🏠 Home"
 }
 
 for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
+
+
+# Process Home quick-navigation requests BEFORE creating
+# the sidebar radio widget.
+if st.session_state.get("home_navigation"):
+    destination = st.session_state.pop("home_navigation")
+
+    destinations = {
+        "discover": "🔎 Discover",
+        "ai": "🤖 AI Recommendations",
+        "watchlist": "❤️ Watchlist"
+    }
+
+    if destination in destinations:
+        st.session_state["Navigation"] = destinations[destination]
 
 
 # ============================================================
@@ -400,11 +416,10 @@ def movie_card(movie, key, show_add=True):
 
     year = movie.get("year")
 
-    year_text = (
-        str(int(year))
-        if pd.notna(year)
-        else "Year unavailable"
-    )
+    if pd.isna(year):
+        year_text = "Year unavailable"
+    else:
+        year_text = str(int(year))
 
     st.markdown(
         f"""
@@ -422,10 +437,11 @@ def movie_card(movie, key, show_add=True):
 
         is_saved = title in st.session_state.watchlist
 
-        if is_saved:
-            button_label = "✓ Saved · Remove"
-        else:
-            button_label = "＋ Add to Watchlist"
+        button_label = (
+            "✓ Saved · Remove"
+            if is_saved
+            else "＋ Add to Watchlist"
+        )
 
         if st.button(
             button_label,
@@ -473,6 +489,22 @@ def apply_genre_filter(data, selected_genre):
     ]
 
 
+def format_movie_choice(title, movie_details):
+
+    movie = movie_details.loc[title]
+
+    year = extract_year(title)
+    genre = movie["genre"]
+
+    year_text = (
+        str(year)
+        if year is not None
+        else "Year unknown"
+    )
+
+    return f"{title}  |  {year_text}  |  {genre}"
+
+
 # ============================================================
 # SIDEBAR NAVIGATION
 # ============================================================
@@ -502,6 +534,7 @@ with st.sidebar:
             "❤️ Watchlist",
             "📊 Analytics"
         ],
+        key="Navigation",
         label_visibility="collapsed"
     )
 
@@ -558,14 +591,10 @@ if page == "🏠 Home":
     c1.metric("Movies in Collection", f"{stats['total_movies']:,}")
     c2.metric("Available Genres", stats["total_genres"])
     c3.metric("Saved Movies", len(st.session_state.watchlist))
-    c4.metric(
-        "Release Years",
-        f"{len(available_years):,}"
-    )
+    c4.metric("Release Years", f"{len(available_years):,}")
 
     st.write("")
 
-    # Quick discovery links
     section_heading(
         "DISCOVER SOMETHING NEW",
         "Explore CineMatch",
@@ -585,8 +614,11 @@ if page == "🏠 Home":
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button("Explore Collection", key="home_discover",
-                     use_container_width=True):
+        if st.button(
+            "Explore Collection",
+            key="home_discover",
+            use_container_width=True
+        ):
             st.session_state.home_navigation = "discover"
             st.rerun()
 
@@ -601,8 +633,11 @@ if page == "🏠 Home":
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button("Find Recommendations", key="home_ai",
-                     use_container_width=True):
+        if st.button(
+            "Find Recommendations",
+            key="home_ai",
+            use_container_width=True
+        ):
             st.session_state.home_navigation = "ai"
             st.rerun()
 
@@ -617,35 +652,26 @@ if page == "🏠 Home":
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button("Open Watchlist", key="home_watch",
-                     use_container_width=True):
+        if st.button(
+            "Open Watchlist",
+            key="home_watch",
+            use_container_width=True
+        ):
             st.session_state.home_navigation = "watchlist"
             st.rerun()
 
-    # Navigation state handling
-    if st.session_state.get("home_navigation"):
-        destination = st.session_state.pop("home_navigation")
-
-        if destination == "discover":
-            st.session_state["Navigation"] = "🔎 Discover"
-        elif destination == "ai":
-            st.session_state["Navigation"] = "🤖 AI Recommendations"
-        elif destination == "watchlist":
-            st.session_state["Navigation"] = "❤️ Watchlist"
-
-        st.rerun()
-
     st.divider()
 
-    # Random movie discovery
     section_heading(
         "TONIGHT'S PICK",
         "Let CineMatch Surprise You",
         "Not sure what to watch? Discover a random movie from the collection."
     )
 
-    if st.button("🎲 Pick a Random Movie", use_container_width=True):
-
+    if st.button(
+        "🎲 Pick a Random Movie",
+        use_container_width=True
+    ):
         random_index = random.randrange(len(movies))
         st.session_state.random_movie = movies.iloc[random_index]["title"]
 
@@ -672,10 +698,7 @@ if page == "🏠 Home":
                 unsafe_allow_html=True
             )
 
-            movie_card(
-                random_result.iloc[0],
-                "random_pick"
-            )
+            movie_card(random_result.iloc[0], "random_pick")
 
     st.divider()
 
@@ -685,8 +708,7 @@ if page == "🏠 Home":
         "A selection of movies from your dataset."
     )
 
-    featured = movies.head(9).copy()
-    render_movie_grid(featured, "home_featured")
+    render_movie_grid(movies.head(9).copy(), "home_featured")
 
     st.markdown("""
     <div class="feature-panel">
@@ -711,13 +733,11 @@ elif page == "🔎 Discover":
         "Search, filter, sort, and explore your movie collection."
     )
 
-    # Search
     query = st.text_input(
         "Search by movie title or keyword",
         placeholder="Try Toy Story, Matrix, Comedy..."
     )
 
-    # Filters
     st.markdown("#### Refine Your Search")
 
     f1, f2, f3 = st.columns(3)
@@ -725,7 +745,8 @@ elif page == "🔎 Discover":
     with f1:
         selected_genre = st.selectbox(
             "Genre",
-            ["All Genres"] + available_genres
+            ["All Genres"] + available_genres,
+            key="discover_genre"
         )
 
     with f2:
@@ -736,7 +757,8 @@ elif page == "🔎 Discover":
                 "Choose a Year",
                 "Choose a Year Range",
                 "Unknown Year"
-            ]
+            ],
+            key="discover_year_mode"
         )
 
     with f3:
@@ -747,7 +769,8 @@ elif page == "🔎 Discover":
                 "Title Z–A",
                 "Newest First",
                 "Oldest First"
-            ]
+            ],
+            key="discover_sort"
         )
 
     selected_year = None
@@ -757,7 +780,8 @@ elif page == "🔎 Discover":
 
         selected_year = st.selectbox(
             "Select a release year",
-            sorted(available_years, reverse=True)
+            sorted(available_years, reverse=True),
+            key="discover_selected_year"
         )
 
     elif year_mode == "Choose a Year Range" and available_years:
@@ -766,19 +790,17 @@ elif page == "🔎 Discover":
             "Select a release period",
             min_value=min(available_years),
             max_value=max(available_years),
-            value=(min(available_years), max(available_years))
+            value=(min(available_years), max(available_years)),
+            key="discover_year_range"
         )
 
-    # Reset filters
-    if st.button("↻ Reset All Filters"):
+    if st.button("↻ Reset All Filters", key="reset_discover"):
         st.rerun()
 
-    # Search dataset
     filtered = recommender.search_movies(query).copy()
 
     filtered["year"] = filtered["title"].apply(extract_year)
 
-    # Apply filters
     filtered = apply_genre_filter(filtered, selected_genre)
 
     if year_mode == "Choose a Year" and selected_year is not None:
@@ -800,7 +822,6 @@ elif page == "🔎 Discover":
 
         filtered = filtered[filtered["year"].isna()]
 
-    # Sorting
     if sort_mode == "Title A–Z":
         filtered = filtered.sort_values("title")
 
@@ -825,9 +846,7 @@ elif page == "🔎 Discover":
 
     result_count = len(filtered)
 
-    st.markdown(
-        f"### {result_count:,} Movies Found"
-    )
+    st.markdown(f"### {result_count:,} Movies Found")
 
     if result_count == 0:
 
@@ -845,7 +864,8 @@ elif page == "🔎 Discover":
             min_value=1,
             max_value=total_pages,
             value=1,
-            step=1
+            step=1,
+            key="discover_results_page"
         )
 
         start_index = (int(page_number) - 1) * page_size
@@ -860,7 +880,6 @@ elif page == "🔎 Discover":
         )
 
         render_movie_grid(page_movies, f"discover_{start_index}")
-
 
 
 # ============================================================
@@ -886,33 +905,33 @@ elif page == "🤖 AI Recommendations":
     </div>
     """, unsafe_allow_html=True)
 
-    
-    # Searchable movie selector with title, year and genre
-        movie_options = movies["title"].drop_duplicates().tolist()
-        
-        movie_details = (
-            movies.drop_duplicates(subset=["title"])
-            .set_index("title")
-        )
-        
-        def format_movie_choice(title):
-            movie = movie_details.loc[title]
-            year = extract_year(title)
-            genre = movie["genre"]
-        
-            year_text = str(year) if pd.notna(year) else "Year unknown"
-        
-            return f"{title}  |  {year_text}  |  {genre}"
-        
-        selected_movie = st.selectbox(
-            "🔎 Search and choose a movie",
-            options=movie_options,
-            format_func=format_movie_choice,
-            index=None,
-            placeholder="Start typing a movie name...",
-            key="ai_selected_movie"
-        )
+    # --------------------------------------------------------
+    # SEARCHABLE MOVIE SELECTOR
+    # --------------------------------------------------------
 
+    movie_options = movies["title"].drop_duplicates().tolist()
+
+    movie_details = (
+        movies.drop_duplicates(subset=["title"])
+        .set_index("title")
+    )
+
+    selected_movie = st.selectbox(
+        "🔎 Search and choose a movie",
+        options=movie_options,
+        format_func=lambda title: format_movie_choice(
+            title,
+            movie_details
+        ),
+        index=None,
+        placeholder="Start typing a movie name...",
+        key="ai_movie_selector"
+    )
+
+    st.caption(
+        "Start typing a movie title to find it quickly. "
+        "The dropdown also displays its release year and genre."
+    )
 
     # --------------------------------------------------------
     # RECOMMENDATION YEAR FILTERS
@@ -966,11 +985,16 @@ elif page == "🤖 AI Recommendations":
         use_container_width=True,
         key="generate_ai_recommendations"
     ):
-        st.session_state.selected_movie = selected_movie
 
-    if st.session_state.selected_movie:
+        if selected_movie is None:
+            st.warning("Please choose a movie first.")
 
-        chosen = st.session_state.selected_movie
+        else:
+            st.session_state.selected_movie = selected_movie
+
+    chosen = st.session_state.selected_movie
+
+    if chosen:
 
         st.divider()
 
@@ -982,8 +1006,6 @@ elif page == "🤖 AI Recommendations":
             unsafe_allow_html=True
         )
 
-        # Fetch a larger recommendation pool so year filters
-        # have more results to work with.
         recommendations = recommender.recommend(
             chosen,
             limit=100
@@ -1001,7 +1023,17 @@ elif page == "🤖 AI Recommendations":
                 extract_year
             )
 
-            # Apply selected year filter
+            # Ensure genre is available for the movie cards.
+            if "genre" not in recommendations.columns:
+
+                genre_lookup = movies.set_index("title")["genre"]
+
+                recommendations["genre"] = (
+                    recommendations["title"].map(genre_lookup)
+                    .fillna("Unknown")
+                )
+
+            # Apply year filter.
             if year_mode_ai == "Choose a Year" and selected_year_ai is not None:
 
                 recommendations = recommendations[
@@ -1023,7 +1055,6 @@ elif page == "🤖 AI Recommendations":
                     recommendations["year"].isna()
                 ]
 
-            # Keep the top 12 recommendations after filtering
             recommendations = recommendations.head(12)
 
             st.divider()
@@ -1060,25 +1091,20 @@ elif page == "🤖 AI Recommendations":
 
                         if "similarity" in movie.index:
 
-                            st.progress(
-                                max(
-                                    0.0,
-                                    min(
-                                        1.0,
-                                        float(movie["similarity"])
-                                    )
-                                )
-                            )
+                            score = float(movie["similarity"])
+                            score = max(0.0, min(1.0, score))
+
+                            st.progress(score)
 
                             st.caption(
-                                f"Similarity score: "
-                                f"{float(movie['similarity']):.1%}"
+                                f"Similarity score: {score:.1%}"
                             )
 
                 st.caption(
                     "Similarity scores measure text-feature similarity, "
                     "not the probability that you will enjoy a movie."
                 )
+
 
 # ============================================================
 # WATCHLIST
@@ -1130,13 +1156,16 @@ elif page == "❤️ Watchlist":
                 "Title A–Z",
                 "Newest First",
                 "Oldest First"
-            ]
+            ],
+            key="watchlist_sort"
         )
 
         if sort_watchlist == "Recently Added":
+
             saved_movies["_order"] = saved_movies["title"].apply(
                 lambda title: st.session_state.watchlist.index(title)
             )
+
             saved_movies = saved_movies.sort_values(
                 "_order",
                 ascending=False
@@ -1164,6 +1193,7 @@ elif page == "❤️ Watchlist":
         st.divider()
 
         if st.button("🗑 Clear Entire Watchlist"):
+
             st.session_state.watchlist = []
             st.rerun()
 
@@ -1191,7 +1221,6 @@ elif page == "📊 Analytics":
         stats["genre_distribution"]
     ).sort_values(ascending=False)
 
-    # Metrics
     c1, c2, c3, c4 = st.columns(4)
 
     c1.metric("Total Movies", f"{len(movies):,}")
@@ -1204,7 +1233,6 @@ elif page == "📊 Analytics":
 
     st.divider()
 
-    # Genre analysis
     st.markdown("### 🎭 Genre Insights")
 
     left, right = st.columns([1.4, 1])
@@ -1243,7 +1271,6 @@ elif page == "📊 Analytics":
 
     st.divider()
 
-    # Release year analytics
     st.markdown("### 📅 Release Year Trends")
 
     year_data = movies.dropna(subset=["year"]).copy()
@@ -1283,7 +1310,6 @@ elif page == "📊 Analytics":
 
     st.divider()
 
-    # Dataset preview and download
     st.markdown("### 🗂 Dataset Explorer")
 
     preview = movies.copy()
