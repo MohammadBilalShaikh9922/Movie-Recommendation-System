@@ -405,6 +405,20 @@ if st.session_state.get("home_navigation"):
 # HELPER FUNCTIONS
 # ============================================================
 
+def reset_discover_filters():
+    st.session_state["discover_search_query"] = ""
+    st.session_state["discover_genre"] = "All Genres"
+    st.session_state["discover_year_mode"] = "All Years"
+    st.session_state["discover_sort"] = "Title A–Z"
+    st.session_state["discover_results_page"] = 1
+
+    if available_years:
+        st.session_state["discover_selected_year"] = max(available_years)
+        st.session_state["discover_year_range"] = (
+            min(available_years),
+            max(available_years)
+        )
+
 def section_heading(label, title, subtitle=""):
     st.markdown(
         f"""
@@ -753,7 +767,8 @@ elif page == "🔎 Discover":
 
     query = st.text_input(
         "Search by movie title or keyword",
-        placeholder="Try Toy Story, Matrix, Comedy..."
+        placeholder="Try Toy Story, Matrix, Comedy...",
+        key="discover_search_query"
     )
 
     st.markdown("#### Refine Your Search")
@@ -812,8 +827,12 @@ elif page == "🔎 Discover":
             key="discover_year_range"
         )
 
-    if st.button("↻ Reset All Filters", key="reset_discover"):
-        st.rerun()
+    st.button(
+        "↻ Reset All Filters",
+        key="reset_discover",
+        on_click=reset_discover_filters,
+        use_container_width=True
+    )
 
     filtered = recommender.search_movies(query).copy()
 
