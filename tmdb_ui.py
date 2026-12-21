@@ -14,17 +14,13 @@ from tmdb_client import (
 def render_movie_poster(title):
     """Display a consistently sized, centered TMDB poster and rating."""
 
-    movie = None
-
-    if get_api_key():
-        movie = search_movie(title)
+    movie = search_movie(title) if get_api_key() else None
 
     poster_url = None
     rating_text = "Rating unavailable"
 
     if movie:
         poster_url = get_poster_url(movie.get("poster_path"))
-
         rating = movie.get("vote_average")
 
         if rating is not None:
@@ -84,10 +80,7 @@ def render_movie_poster(title):
         </div>
         """
 
-    st.markdown(
-        poster_html,
-        unsafe_allow_html=True
-    )
+    st.markdown(poster_html, unsafe_allow_html=True)
 
     st.markdown(
         f"""
@@ -109,8 +102,8 @@ def render_movie_poster(title):
     )
 
 
-def render_movie_details(title):
-    """Display detailed TMDB information for a selected movie."""
+def _render_movie_details_content(title):
+    """Render the complete movie information."""
 
     if not get_api_key():
         st.warning(
@@ -127,34 +120,32 @@ def render_movie_details(title):
         )
         return
 
-    st.markdown("### 🎬 Movie Details")
+    st.markdown(f"## {details.get('title') or title}")
 
-    poster_url = get_poster_url(details.get("poster_path"))
+    tagline = details.get("tagline")
+
+    if tagline:
+        st.caption(tagline)
 
     left, right = st.columns([1, 2])
 
+    poster_url = get_poster_url(details.get("poster_path"))
+
     with left:
         if poster_url:
-            st.image(
-                poster_url,
-                use_container_width=True
-            )
+            st.image(poster_url, use_container_width=True)
         else:
             st.markdown("### 🎞️")
             st.caption("Poster unavailable")
 
     with right:
-        st.markdown(f"## {details.get('title') or title}")
-
-        tagline = details.get("tagline")
-
-        if tagline:
-            st.caption(tagline)
-
         rating = details.get("vote_average")
 
         if rating is not None:
-            st.metric("⭐ TMDB Rating", f"{float(rating):.1f}/10")
+            st.metric(
+                "⭐ TMDB Rating",
+                f"{float(rating):.1f}/10"
+            )
 
         release_date = details.get("release_date") or "Unavailable"
         runtime = details.get("runtime")
@@ -178,16 +169,63 @@ def render_movie_details(title):
         st.markdown("**Genres**")
         st.write(" · ".join(genres) if genres else "Unavailable")
 
-        st.markdown("**Overview**")
-        overview = details.get("overview")
+        crew = details.get("credits", {}).get("crew", [])
 
-        st.write(
-            overview
-            if overview
-            else "No synopsis is available for this movie."
-        )
+        directors = [
+            person.get("name")
+            for person in crew
+            if person.get("job") == "Director"
+        ]
+
+        st.markdown("**Director**")
+        st.write(", ".join(directors) if directors else "Unavailable")
+
+    st.divider()
+
+    st.markdown("### 📖 Story Overview")
+
+    overview = details.get("overview")
+
+    st.write(
+        overview
+        if overview
+        else "No synopsis is available for this movie."
+    )
+
+    st.markdown("### 🌟 Main Cast")
+
+    cast = details.get("credits", {}).get("cast", [])
+
+    if cast:
+        cast_names = [
+            person.get("name")
+            for person in cast[:8]
+            if person.get("name")
+        ]
+
+        if cast_names:
+            cast_columns = st.columns(2)
+
+            for index, name in enumerate(cast_names):
+                with cast_columns[index % 2]:
+                    st.markdown(f"• {name}")
+        else:
+            st.caption("Cast information unavailable.")
+    else:
+        st.caption("Cast information unavailable.")
 
     st.caption(
         "Movie information and images provided by TMDB. "
         "This product uses the TMDB API but is not endorsed or certified by TMDB."
     )
+
+
+@st.dialog("🎬 Movie Details", width="large")
+def render_movie_details_dialog(title):
+    """Open movie information in a popup dialog."""
+    _render_movie_details_content(title)
+
+
+def render_movie_details(title):
+    """Keep the existing inline movie-details display available."""
+    _render_movie_details_content(title)
