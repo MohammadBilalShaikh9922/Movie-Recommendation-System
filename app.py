@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from movie_recommender import MovieRecommender
-from tmdb_ui import render_movie_details
+from tmdb_ui import render_movie_details, render_movie_poster
 
 
 # ============================================================
@@ -412,6 +412,7 @@ def section_heading(label, title, subtitle=""):
     )
 
 
+
 def movie_card(movie, key, show_add=True):
 
     title = str(movie["title"])
@@ -424,10 +425,12 @@ def movie_card(movie, key, show_add=True):
     else:
         year_text = str(int(year))
 
+    # Display the cached TMDB poster and rating.
+    render_movie_poster(title)
+
     st.markdown(
         f"""
         <div class="movie-card">
-            <div class="movie-icon">🎬</div>
             <div class="movie-title">{html.escape(title)}</div>
             <span class="movie-genre">{html.escape(genre)}</span>
             <div class="movie-year">◷ {html.escape(year_text)}</div>
