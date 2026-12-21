@@ -1,4 +1,6 @@
 
+import html
+
 import streamlit as st
 
 from tmdb_client import (
@@ -10,62 +12,101 @@ from tmdb_client import (
 
 
 def render_movie_poster(title):
-    """Display a cached TMDB poster and rating for a movie card."""
+    """Display a consistently sized, centered TMDB poster and rating."""
 
     movie = None
 
     if get_api_key():
         movie = search_movie(title)
 
+    poster_url = None
+    rating_text = "Rating unavailable"
+
     if movie:
         poster_url = get_poster_url(movie.get("poster_path"))
-        rating = movie.get("vote_average")
 
-        if poster_url:
-            st.image(
-                poster_url,
-                use_container_width=True
-            )
-        else:
-            st.markdown(
-                """
-                <div style="
-                    height:220px;
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                    background:linear-gradient(145deg,#202a3a,#111722);
-                    border-radius:12px;
-                    font-size:48px;
-                ">🎬</div>
-                """,
-                unsafe_allow_html=True
-            )
+        rating = movie.get("vote_average")
 
         if rating is not None:
             try:
-                st.caption(f"⭐ TMDB Rating: {float(rating):.1f}/10")
+                rating_text = f"⭐ TMDB Rating: {float(rating):.1f}/10"
             except (ValueError, TypeError):
-                st.caption("⭐ Rating unavailable")
-        else:
-            st.caption("⭐ Rating unavailable")
+                pass
 
+    if poster_url:
+        safe_url = html.escape(poster_url, quote=True)
+
+        poster_html = f"""
+        <div style="
+            width:100%;
+            height:280px;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            overflow:hidden;
+        ">
+            <img
+                src="{safe_url}"
+                alt="Movie poster"
+                style="
+                    width:180px;
+                    max-width:100%;
+                    height:270px;
+                    object-fit:cover;
+                    display:block;
+                    border-radius:12px;
+                    box-shadow:0 8px 22px rgba(0,0,0,0.35);
+                "
+            />
+        </div>
+        """
     else:
-        st.markdown(
-            """
+        poster_html = """
+        <div style="
+            width:100%;
+            height:280px;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+        ">
             <div style="
-                height:220px;
+                width:180px;
+                max-width:100%;
+                height:270px;
                 display:flex;
                 align-items:center;
                 justify-content:center;
                 background:linear-gradient(145deg,#202a3a,#111722);
+                border:1px solid rgba(255,255,255,0.08);
                 border-radius:12px;
                 font-size:48px;
             ">🎬</div>
-            """,
-            unsafe_allow_html=True
-        )
-        st.caption("Movie poster unavailable")
+        </div>
+        """
+
+    st.markdown(
+        poster_html,
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        f"""
+        <div style="
+            min-height:30px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            font-size:12px;
+            color:#d6b86a;
+            margin-top:2px;
+            margin-bottom:8px;
+        ">
+            {html.escape(rating_text)}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 
 def render_movie_details(title):
@@ -94,7 +135,10 @@ def render_movie_details(title):
 
     with left:
         if poster_url:
-            st.image(poster_url, use_container_width=True)
+            st.image(
+                poster_url,
+                use_container_width=True
+            )
         else:
             st.markdown("### 🎞️")
             st.caption("Poster unavailable")
