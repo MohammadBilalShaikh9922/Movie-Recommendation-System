@@ -2,7 +2,7 @@
 # ============================================================
 # CINEMATCH AI
 # PREMIUM MOVIE DISCOVERY PLATFORM
-# Version 4.2
+# Version 4.3 - TMDB Movie Details Integration
 # ============================================================
 
 import html
@@ -16,6 +16,7 @@ import streamlit as st
 
 from movie_recommender import MovieRecommender
 from tmdb_ui import render_movie_details
+
 
 # ============================================================
 # PAGE CONFIGURATION
@@ -371,7 +372,8 @@ defaults = {
     "selected_movie": None,
     "random_movie": None,
     "discover_page": 1,
-    "Navigation": "🏠 Home"
+    "Navigation": "🏠 Home",
+    "tmdb_details_movie": None
 }
 
 for key, value in defaults.items():
@@ -381,6 +383,7 @@ for key, value in defaults.items():
 
 # Process Home quick-navigation requests BEFORE creating
 # the sidebar radio widget.
+
 if st.session_state.get("home_navigation"):
     destination = st.session_state.pop("home_navigation")
 
@@ -992,9 +995,21 @@ elif page == "🤖 AI Recommendations":
         else:
             st.session_state.selected_movie = selected_movie
 
+            # Close the previous movie's details panel
+            # when a new movie is selected.
+            if (
+                st.session_state.get("tmdb_details_movie")
+                != selected_movie
+            ):
+                st.session_state["tmdb_details_movie"] = None
+
     chosen = st.session_state.selected_movie
 
     if chosen:
+
+        # ----------------------------------------------------
+        # SELECTED MOVIE
+        # ----------------------------------------------------
 
         st.divider()
 
@@ -1005,15 +1020,24 @@ elif page == "🤖 AI Recommendations":
             """,
             unsafe_allow_html=True
         )
+
+        # ----------------------------------------------------
+        # TMDB MOVIE DETAILS
+        # ----------------------------------------------------
+
         if st.button(
             "🎬 View Full Movie Details",
             key="view_selected_tmdb_details",
             use_container_width=True
         ):
-            st.session_state["show_tmdb_details"] = True
-        
-        if st.session_state.get("show_tmdb_details", False):
+            st.session_state["tmdb_details_movie"] = chosen
+
+        if st.session_state.get("tmdb_details_movie") == chosen:
             render_movie_details(chosen)
+
+        # ----------------------------------------------------
+        # RECOMMENDATIONS
+        # ----------------------------------------------------
 
         recommendations = recommender.recommend(
             chosen,
@@ -1351,5 +1375,7 @@ st.markdown("""
     Built with Python · Streamlit · Pandas · Scikit-learn
     <br>
     Powered by TF-IDF and Cosine Similarity
+    <br>
+    Movie metadata and images provided by TMDB.
 </div>
 """, unsafe_allow_html=True)
