@@ -886,11 +886,33 @@ elif page == "🤖 AI Recommendations":
     </div>
     """, unsafe_allow_html=True)
 
-    selected_movie = st.selectbox(
-        "Choose a movie",
-        movies["title"].tolist(),
-        key="ai_selected_movie"
-    )
+    
+    # Searchable movie selector with title, year and genre
+        movie_options = movies["title"].drop_duplicates().tolist()
+        
+        movie_details = (
+            movies.drop_duplicates(subset=["title"])
+            .set_index("title")
+        )
+        
+        def format_movie_choice(title):
+            movie = movie_details.loc[title]
+            year = extract_year(title)
+            genre = movie["genre"]
+        
+            year_text = str(year) if pd.notna(year) else "Year unknown"
+        
+            return f"{title}  |  {year_text}  |  {genre}"
+        
+        selected_movie = st.selectbox(
+            "🔎 Search and choose a movie",
+            options=movie_options,
+            format_func=format_movie_choice,
+            index=None,
+            placeholder="Start typing a movie name...",
+            key="ai_selected_movie"
+        )
+
 
     # --------------------------------------------------------
     # RECOMMENDATION YEAR FILTERS
