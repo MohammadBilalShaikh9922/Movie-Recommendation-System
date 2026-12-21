@@ -15,7 +15,11 @@ import pandas as pd
 import streamlit as st
 
 from movie_recommender import MovieRecommender
-from tmdb_ui import render_movie_details, render_movie_poster
+from tmdb_ui import (
+    render_movie_details,
+    render_movie_details_dialog,
+    render_movie_poster,
+)
 
 
 # ============================================================
@@ -427,6 +431,14 @@ def movie_card(movie, key, show_add=True):
 
     # Display the cached TMDB poster and rating.
     render_movie_poster(title)
+    
+    # Open the full movie information in a popup.
+    if st.button(
+        "🎬 View Details",
+        key=f"details_{key}",
+        use_container_width=True
+    ):
+        render_movie_details_dialog(title)
 
     st.markdown(
         f"""
@@ -1033,10 +1045,7 @@ elif page == "🤖 AI Recommendations":
             key="view_selected_tmdb_details",
             use_container_width=True
         ):
-            st.session_state["tmdb_details_movie"] = chosen
-
-        if st.session_state.get("tmdb_details_movie") == chosen:
-            render_movie_details(chosen)
+            render_movie_details_dialog(chosen)
 
         # ----------------------------------------------------
         # RECOMMENDATIONS
