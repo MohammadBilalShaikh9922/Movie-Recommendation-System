@@ -1,12 +1,13 @@
 
 # ============================================================
 # CINEMATCH AI
-# INTELLIGENT MOVIE DISCOVERY PLATFORM
-# Version 3.2 — Year-wise Movie Discovery
+# PREMIUM MOVIE DISCOVERY PLATFORM
+# Version 4.0
 # ============================================================
 
 import html
 import math
+import random
 import re
 from pathlib import Path
 
@@ -16,8 +17,12 @@ import streamlit as st
 from movie_recommender import MovieRecommender
 
 
+# ============================================================
+# PAGE CONFIGURATION
+# ============================================================
+
 st.set_page_config(
-    page_title="CineMatch AI | Movie Discovery",
+    page_title="CineMatch AI | Discover Your Next Story",
     page_icon="🎬",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -25,7 +30,7 @@ st.set_page_config(
 
 
 # ============================================================
-# CUSTOM CSS
+# DESIGN SYSTEM
 # ============================================================
 
 st.markdown("""
@@ -34,16 +39,18 @@ st.markdown("""
 
 :root {
     --bg: #080a10;
-    --panel: #111520;
-    --accent: #e9b44c;
-    --text: #f4f5f8;
-    --muted: #9299aa;
+    --panel: #111724;
+    --panel2: #171f2e;
+    --gold: #e9b44c;
+    --gold-light: #ffd477;
+    --text: #f5f6fa;
+    --muted: #929caf;
 }
 
 .stApp {
     background:
-        radial-gradient(ellipse at 15% 0%, rgba(233,180,76,0.09), transparent 35%),
-        radial-gradient(ellipse at 90% 15%, rgba(91,105,180,0.10), transparent 35%),
+        radial-gradient(ellipse at 10% 0%, rgba(233,180,76,.09), transparent 35%),
+        radial-gradient(ellipse at 90% 20%, rgba(85,110,190,.10), transparent 35%),
         var(--bg);
     color: var(--text);
     font-family: 'DM Sans', sans-serif;
@@ -54,98 +61,138 @@ header[data-testid="stHeader"] {
 }
 
 .block-container {
-    max-width: 1450px;
+    max-width: 1500px;
     padding-top: 2rem;
     padding-bottom: 4rem;
 }
 
-h1, h2, h3 {
+h1, h2, h3, h4 {
     font-family: 'Space Grotesk', sans-serif !important;
-    color: white !important;
+    color: var(--text) !important;
+}
+
+p, label, span {
+    font-family: 'DM Sans', sans-serif;
 }
 
 [data-testid="stSidebar"] {
-    background: #0d111b;
-    border-right: 1px solid rgba(255,255,255,0.07);
+    background: #0d121c;
+    border-right: 1px solid rgba(255,255,255,.07);
+}
+
+[data-testid="stSidebar"] .block-container {
+    padding-top: 1.5rem;
 }
 
 .hero {
-    background: linear-gradient(110deg, rgba(16,21,33,0.98), rgba(28,31,43,0.88));
-    border: 1px solid rgba(233,180,76,0.22);
-    border-radius: 24px;
-    padding: 38px 40px;
-    margin-bottom: 28px;
     position: relative;
     overflow: hidden;
+    border-radius: 26px;
+    padding: 48px 44px;
+    margin-bottom: 28px;
+    background:
+        radial-gradient(circle at 85% 20%, rgba(233,180,76,.18), transparent 30%),
+        linear-gradient(120deg, #171e2c, #0e1420 75%);
+    border: 1px solid rgba(233,180,76,.28);
+    box-shadow: 0 20px 70px rgba(0,0,0,.25);
+}
+
+.hero:after {
+    content: "C";
+    position: absolute;
+    right: 7%;
+    top: -75px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 330px;
+    font-weight: 800;
+    color: rgba(233,180,76,.045);
+    pointer-events: none;
 }
 
 .hero-tag, .section-label {
-    color: #e9b44c;
-    font-size: 11px;
+    color: var(--gold);
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 2.5px;
-    margin-bottom: 10px;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
 }
 
 .hero-title {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: clamp(34px, 5vw, 58px);
+    font-size: clamp(36px, 5vw, 64px);
     line-height: 1.08;
     font-weight: 800;
     color: white;
+    position: relative;
+    z-index: 1;
 }
 
 .hero-title span {
-    color: #e9b44c;
+    color: var(--gold);
 }
 
-.hero-desc, .section-subtitle {
-    color: #aeb5c5;
-    font-size: 14px;
-    line-height: 1.7;
+.hero-desc {
+    max-width: 600px;
+    color: #b4bdcd;
+    font-size: 15px;
+    line-height: 1.8;
+    margin-top: 17px;
+    position: relative;
+    z-index: 1;
 }
 
 .section-heading {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 27px;
+    font-size: 29px;
     font-weight: 700;
     color: white;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
+}
+
+.section-subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 20px;
 }
 
 .movie-card {
-    background: linear-gradient(145deg, #171d2a, #101520);
-    border: 1px solid rgba(255,255,255,0.075);
-    border-radius: 16px;
+    position: relative;
+    background: linear-gradient(145deg, #1a2231, #111722);
+    border: 1px solid rgba(255,255,255,.075);
+    border-radius: 17px;
     padding: 19px;
-    min-height: 145px;
-    transition: all 0.25s ease;
+    min-height: 170px;
     margin-bottom: 8px;
+    transition: all .25s ease;
+    box-shadow: 0 8px 25px rgba(0,0,0,.13);
 }
 
 .movie-card:hover {
-    border-color: rgba(233,180,76,0.55);
-    transform: translateY(-3px);
+    border-color: rgba(233,180,76,.55);
+    transform: translateY(-4px);
+    box-shadow: 0 14px 35px rgba(0,0,0,.25);
 }
 
 .movie-icon {
-    font-size: 27px;
-    margin-bottom: 10px;
+    font-size: 29px;
+    margin-bottom: 12px;
 }
 
 .movie-title {
-    font-size: 16px;
-    font-weight: 700;
     color: white;
-    margin-bottom: 9px;
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 700;
+    margin-bottom: 12px;
     overflow-wrap: anywhere;
 }
 
 .movie-genre {
     display: inline-block;
-    background: rgba(233,180,76,0.12);
-    border: 1px solid rgba(233,180,76,0.2);
-    color: #e9b44c;
+    background: rgba(233,180,76,.12);
+    border: 1px solid rgba(233,180,76,.2);
+    color: var(--gold-light);
     padding: 5px 10px;
     border-radius: 30px;
     font-size: 10px;
@@ -153,66 +200,121 @@ h1, h2, h3 {
 }
 
 .movie-year {
-    display: inline-block;
-    color: #aeb5c5;
+    display: block;
+    color: #9ca8bb;
     font-size: 11px;
-    margin-top: 9px;
+    margin-top: 12px;
 }
 
 .feature-panel {
-    background: linear-gradient(130deg, #191f2d, #111520);
-    border: 1px solid rgba(233,180,76,0.17);
-    border-radius: 18px;
-    padding: 22px;
-    margin-bottom: 15px;
+    background: linear-gradient(130deg, #192232, #111722);
+    border: 1px solid rgba(233,180,76,.18);
+    border-radius: 19px;
+    padding: 23px;
+    margin-bottom: 17px;
+}
+
+.feature-title {
+    color: var(--gold);
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 8px;
 }
 
 div[data-testid="stMetric"] {
-    background: #141a26;
-    border: 1px solid rgba(255,255,255,0.07);
+    background: linear-gradient(145deg, #171f2e, #111722);
+    border: 1px solid rgba(255,255,255,.075);
     padding: 17px;
-    border-radius: 14px;
+    border-radius: 15px;
 }
 
 div[data-testid="stMetricValue"] {
-    color: #e9b44c;
+    color: var(--gold);
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #aab4c5;
 }
 
 .stButton > button {
     background: linear-gradient(110deg, #e9b44c, #d69b32);
     color: #151515;
     border: none;
-    border-radius: 9px;
+    border-radius: 10px;
     font-weight: 800;
-    padding: 9px 17px;
-    transition: all 0.2s ease;
+    transition: all .2s ease;
 }
 
 .stButton > button:hover {
-    background: #f4c86f;
+    background: #ffd477;
     color: #111;
     border: none;
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+}
+
+.stDownloadButton > button {
+    background: #202a3a;
+    color: white;
+    border: 1px solid rgba(233,180,76,.3);
+    border-radius: 10px;
 }
 
 .stTextInput input,
-.stSelectbox div[data-baseweb="select"] {
-    background-color: #151b28;
+.stSelectbox div[data-baseweb="select"],
+.stNumberInput input {
+    background-color: #151d2a;
     border-radius: 10px;
+}
+
+div[data-testid="stDataFrame"] {
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px;
+}
+
+hr {
+    border-color: rgba(255,255,255,.09);
 }
 
 .footer {
     text-align: center;
-    color: #70798b;
-    font-size: 12px;
-    padding: 25px 0 5px;
+    color: #707c90;
+    font-size: 11px;
+    line-height: 2;
+    padding: 35px 0 5px;
+    letter-spacing: .5px;
+}
+
+.small-note {
+    color: #8995a8;
+    font-size: 11px;
+}
+
+@media (max-width: 700px) {
+    .hero {
+        padding: 30px 23px;
+    }
+
+    .hero:after {
+        font-size: 170px;
+        top: 0;
+        right: -15px;
+    }
+
+    .hero-title {
+        font-size: 38px;
+    }
+
+    .section-heading {
+        font-size: 24px;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
 
 
 # ============================================================
-# LOAD MACHINE LEARNING ENGINE
+# LOAD RECOMMENDATION ENGINE
 # ============================================================
 
 @st.cache_resource
@@ -226,29 +328,21 @@ try:
     movies = recommender.movies[["title", "genre"]].copy()
 
 except Exception as error:
-    st.error(
-        "Unable to initialize the CineMatch AI engine. "
-        "Please check your dataset and dependencies."
-    )
+    st.error("Unable to load the movie recommendation engine.")
     st.exception(error)
     st.stop()
 
 
 if movies.empty:
-    st.error("Your movie dataset is empty.")
+    st.error("The movie dataset is empty.")
     st.stop()
 
 
 # ============================================================
-# EXTRACT RELEASE YEAR FROM MOVIE TITLE
+# DATA PREPARATION
 # ============================================================
 
 def extract_year(title):
-    """
-    Extract a four-digit release year from titles such as:
-    Toy Story (1995)
-    Jumanji (1995)
-    """
     match = re.search(r"\((18|19|20)\d{2}\)\s*$", str(title))
 
     if match:
@@ -258,26 +352,46 @@ def extract_year(title):
 
 
 movies["year"] = movies["title"].apply(extract_year)
+movies["title"] = movies["title"].astype(str)
+movies["genre"] = movies["genre"].fillna("Unknown").astype(str)
 
 available_years = sorted(
     movies["year"].dropna().astype(int).unique().tolist()
 )
+
+available_genres = recommender.get_genres()
 
 
 # ============================================================
 # SESSION STATE
 # ============================================================
 
-if "watchlist" not in st.session_state:
-    st.session_state.watchlist = []
+defaults = {
+    "watchlist": [],
+    "selected_movie": None,
+    "random_movie": None,
+    "discover_page": 1
+}
 
-if "selected_movie" not in st.session_state:
-    st.session_state.selected_movie = None
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
 # ============================================================
-# REUSABLE MOVIE CARD
+# HELPER FUNCTIONS
 # ============================================================
+
+def section_heading(label, title, subtitle=""):
+    st.markdown(
+        f"""
+        <div class="section-label">{html.escape(label)}</div>
+        <div class="section-heading">{html.escape(title)}</div>
+        <div class="section-subtitle">{html.escape(subtitle)}</div>
+        """,
+        unsafe_allow_html=True
+    )
+
 
 def movie_card(movie, key, show_add=True):
 
@@ -298,7 +412,7 @@ def movie_card(movie, key, show_add=True):
             <div class="movie-icon">🎬</div>
             <div class="movie-title">{html.escape(title)}</div>
             <span class="movie-genre">{html.escape(genre)}</span>
-            <div class="movie-year">📅 {html.escape(year_text)}</div>
+            <div class="movie-year">◷ {html.escape(year_text)}</div>
         </div>
         """,
         unsafe_allow_html=True
@@ -306,54 +420,86 @@ def movie_card(movie, key, show_add=True):
 
     if show_add:
 
-        if title in st.session_state.watchlist:
+        is_saved = title in st.session_state.watchlist
 
-            if st.button(
-                "✓ Saved",
-                key=f"saved_{key}",
-                use_container_width=True
-            ):
-                st.session_state.watchlist.remove(title)
-                st.rerun()
-
+        if is_saved:
+            button_label = "✓ Saved · Remove"
         else:
+            button_label = "＋ Add to Watchlist"
 
-            if st.button(
-                "＋ Watchlist",
-                key=f"add_{key}",
-                use_container_width=True
-            ):
+        if st.button(
+            button_label,
+            key=f"watch_{key}",
+            use_container_width=True
+        ):
+
+            if is_saved:
+                st.session_state.watchlist.remove(title)
+                st.toast("Removed from your watchlist.")
+
+            else:
                 st.session_state.watchlist.append(title)
-                st.rerun()
+                st.toast("Added to your watchlist!")
+
+            st.rerun()
+
+
+def render_movie_grid(data, key_prefix, columns_count=3):
+
+    if data.empty:
+        st.info("No movies to display.")
+        return
+
+    cols = st.columns(columns_count)
+
+    for i, (_, movie) in enumerate(data.iterrows()):
+
+        with cols[i % columns_count]:
+            movie_card(movie, f"{key_prefix}_{i}")
+
+
+def apply_genre_filter(data, selected_genre):
+
+    if selected_genre == "All Genres":
+        return data
+
+    return data[
+        data["genre"].fillna("").apply(
+            lambda value: selected_genre in [
+                item.strip()
+                for item in str(value).split(",")
+            ]
+        )
+    ]
 
 
 # ============================================================
-# SIDEBAR
+# SIDEBAR NAVIGATION
 # ============================================================
 
 with st.sidebar:
 
     st.markdown("""
-    <div style="padding:5px 0 25px;">
-        <div style="font-size:34px;">🎬</div>
-        <div style="font-size:24px;font-weight:800;color:white;">
+    <div style="padding:8px 0 28px;">
+        <div style="font-size:35px;">🎬</div>
+        <div style="font-size:25px;font-weight:800;color:white;">
             CINE<span style="color:#e9b44c;">MATCH</span>
         </div>
-        <div style="font-size:10px;letter-spacing:3px;color:#8992a4;">
-            AI MOVIE DISCOVERY
+        <div style="font-size:9px;letter-spacing:3px;color:#8995a8;">
+            THE MOVIE DISCOVERY EXPERIENCE
         </div>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("### Navigation")
+    st.markdown("### EXPLORE")
 
     page = st.radio(
-        "Explore",
+        "Navigation",
         [
             "🏠 Home",
-            "🔎 Discover Movies",
+            "🔎 Discover",
             "🤖 AI Recommendations",
-            "❤️ My Watchlist",
+            "❤️ Watchlist",
             "📊 Analytics"
         ],
         label_visibility="collapsed"
@@ -361,9 +507,27 @@ with st.sidebar:
 
     st.divider()
 
-    st.markdown("### Your Collection")
-    st.metric("Saved Movies", len(st.session_state.watchlist))
-    st.caption("Your personal movie discovery space.")
+    st.markdown("### YOUR COLLECTION")
+
+    st.metric(
+        "Saved Movies",
+        len(st.session_state.watchlist)
+    )
+
+    st.caption("Your watchlist is stored for this app session.")
+
+    st.divider()
+
+    st.markdown("""
+    <div style="color:#e9b44c;font-size:11px;font-weight:800;">
+        CINE<span style="color:white;">MATCH</span> AI
+    </div>
+    <div style="color:#7f8a9e;font-size:10px;line-height:1.8;">
+        Discover more.<br>
+        Explore stories.<br>
+        Find your next favorite.
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # ============================================================
@@ -374,14 +538,15 @@ if page == "🏠 Home":
 
     st.markdown("""
     <div class="hero">
-        <div class="hero-tag">YOUR NEXT FAVORITE MOVIE STARTS HERE</div>
+        <div class="hero-tag">WELCOME TO YOUR MOVIE UNIVERSE</div>
         <div class="hero-title">
-            Discover Movies.<br>
-            Find Your <span>Next Story.</span>
+            Every Movie.<br>
+            A New <span>Adventure.</span>
         </div>
         <div class="hero-desc">
-            Explore movies, discover similar titles, and build
-            your personal watchlist with CineMatch AI.
+            Discover thousands of movies, explore genres and release years,
+            get intelligent recommendations, and create your personal
+            movie watchlist.
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -390,133 +555,239 @@ if page == "🏠 Home":
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Movies", f"{stats['total_movies']:,}")
-    c2.metric("Genres", stats["total_genres"])
-    c3.metric("Watchlist", len(st.session_state.watchlist))
-    c4.metric("AI Engine", "Active")
+    c1.metric("Movies in Collection", f"{stats['total_movies']:,}")
+    c2.metric("Available Genres", stats["total_genres"])
+    c3.metric("Saved Movies", len(st.session_state.watchlist))
+    c4.metric(
+        "Release Years",
+        f"{len(available_years):,}"
+    )
 
     st.write("")
 
-    st.markdown("""
-    <div class="section-label">START EXPLORING</div>
-    <div class="section-heading">Your Movie Universe</div>
-    <div class="section-subtitle">
-        Discover titles from your movie collection.
-    </div>
-    """, unsafe_allow_html=True)
+    # Quick discovery links
+    section_heading(
+        "DISCOVER SOMETHING NEW",
+        "Explore CineMatch",
+        "Choose how you want to discover your next movie."
+    )
 
-    sample = movies.head(6)
-    cols = st.columns(3)
+    q1, q2, q3 = st.columns(3)
 
-    for i, (_, movie) in enumerate(sample.iterrows()):
-        with cols[i % 3]:
-            movie_card(movie, f"home_{i}")
+    with q1:
+        st.markdown("""
+        <div class="feature-panel">
+            <div style="font-size:29px;">🔎</div>
+            <div class="feature-title">Explore Movies</div>
+            <div class="small-note">
+                Search thousands of titles with genre and year filters.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
-    st.write("")
+        if st.button("Explore Collection", key="home_discover",
+                     use_container_width=True):
+            st.session_state.home_navigation = "discover"
+            st.rerun()
+
+    with q2:
+        st.markdown("""
+        <div class="feature-panel">
+            <div style="font-size:29px;">🤖</div>
+            <div class="feature-title">AI Suggestions</div>
+            <div class="small-note">
+                Find similar movies using the recommendation engine.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button("Find Recommendations", key="home_ai",
+                     use_container_width=True):
+            st.session_state.home_navigation = "ai"
+            st.rerun()
+
+    with q3:
+        st.markdown("""
+        <div class="feature-panel">
+            <div style="font-size:29px;">❤️</div>
+            <div class="feature-title">Your Watchlist</div>
+            <div class="small-note">
+                Keep track of movies you want to watch.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button("Open Watchlist", key="home_watch",
+                     use_container_width=True):
+            st.session_state.home_navigation = "watchlist"
+            st.rerun()
+
+    # Navigation state handling
+    if st.session_state.get("home_navigation"):
+        destination = st.session_state.pop("home_navigation")
+
+        if destination == "discover":
+            st.session_state["Navigation"] = "🔎 Discover"
+        elif destination == "ai":
+            st.session_state["Navigation"] = "🤖 AI Recommendations"
+        elif destination == "watchlist":
+            st.session_state["Navigation"] = "❤️ Watchlist"
+
+        st.rerun()
+
+    st.divider()
+
+    # Random movie discovery
+    section_heading(
+        "TONIGHT'S PICK",
+        "Let CineMatch Surprise You",
+        "Not sure what to watch? Discover a random movie from the collection."
+    )
+
+    if st.button("🎲 Pick a Random Movie", use_container_width=True):
+
+        random_index = random.randrange(len(movies))
+        st.session_state.random_movie = movies.iloc[random_index]["title"]
+
+    if st.session_state.random_movie:
+
+        random_result = movies[
+            movies["title"] == st.session_state.random_movie
+        ]
+
+        if not random_result.empty:
+
+            st.markdown(
+                f"""
+                <div class="feature-panel">
+                    <div class="section-label">YOUR RANDOM DISCOVERY</div>
+                    <div style="font-size:25px;font-weight:800;color:white;">
+                        {html.escape(st.session_state.random_movie)}
+                    </div>
+                    <div class="small-note">
+                        A new story is waiting to be discovered.
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+            movie_card(
+                random_result.iloc[0],
+                "random_pick"
+            )
+
+    st.divider()
+
+    section_heading(
+        "START WATCHING",
+        "Popular Picks From Your Collection",
+        "A selection of movies from your dataset."
+    )
+
+    featured = movies.head(9).copy()
+    render_movie_grid(featured, "home_featured")
 
     st.markdown("""
     <div class="feature-panel">
-        <div style="font-size:23px;color:#e9b44c;font-weight:700;">
-            ✨ Powered by Machine Learning
+        <div class="feature-title">✨ Powered by Machine Learning</div>
+        <div class="small-note">
+            CineMatch uses TF-IDF feature extraction and cosine similarity
+            to identify movies with similar content characteristics.
         </div>
-        <p style="color:#aeb5c5;">
-            Discover similar movies using TF-IDF feature extraction
-            and cosine similarity.
-        </p>
     </div>
     """, unsafe_allow_html=True)
 
 
 # ============================================================
-# DISCOVER MOVIES — SEARCH + GENRE + YEAR
+# DISCOVER
 # ============================================================
 
-elif page == "🔎 Discover Movies":
+elif page == "🔎 Discover":
 
-    st.markdown("""
-    <div class="section-label">EXPLORE THE COLLECTION</div>
-    <div class="section-heading">Discover Movies</div>
-    <div class="section-subtitle">
-        Search movies and filter your collection by genre and release year.
-    </div>
-    """, unsafe_allow_html=True)
+    section_heading(
+        "THE MOVIE LIBRARY",
+        "Find Your Next Favorite",
+        "Search, filter, sort, and explore your movie collection."
+    )
 
+    # Search
     query = st.text_input(
-        "Search movies",
-        placeholder="Enter a movie title or genre..."
+        "Search by movie title or keyword",
+        placeholder="Try Toy Story, Matrix, Comedy..."
     )
 
-    # Genre filter
-    genres = ["All Genres"] + recommender.get_genres()
+    # Filters
+    st.markdown("#### Refine Your Search")
 
-    selected_genre = st.selectbox(
-        "Select genre",
-        genres
-    )
+    f1, f2, f3 = st.columns(3)
 
-    # Year filter
-    year_options = [
-        "All Years",
-        "Select Year",
-        "Select Year Range",
-        "Unknown Year"
-    ]
+    with f1:
+        selected_genre = st.selectbox(
+            "Genre",
+            ["All Genres"] + available_genres
+        )
 
-    year_mode = st.selectbox(
-        "Filter by release year",
-        year_options
-    )
+    with f2:
+        year_mode = st.selectbox(
+            "Release Year",
+            [
+                "All Years",
+                "Choose a Year",
+                "Choose a Year Range",
+                "Unknown Year"
+            ]
+        )
+
+    with f3:
+        sort_mode = st.selectbox(
+            "Sort Results",
+            [
+                "Title A–Z",
+                "Title Z–A",
+                "Newest First",
+                "Oldest First"
+            ]
+        )
 
     selected_year = None
+    year_range = None
 
-    if year_mode == "Select Year":
+    if year_mode == "Choose a Year" and available_years:
 
         selected_year = st.selectbox(
-            "Choose release year",
+            "Select a release year",
             sorted(available_years, reverse=True)
         )
 
-    elif year_mode == "Select Year Range":
+    elif year_mode == "Choose a Year Range" and available_years:
 
-        if available_years:
+        year_range = st.slider(
+            "Select a release period",
+            min_value=min(available_years),
+            max_value=max(available_years),
+            value=(min(available_years), max(available_years))
+        )
 
-            min_year = min(available_years)
-            max_year = max(available_years)
+    # Reset filters
+    if st.button("↻ Reset All Filters"):
+        st.rerun()
 
-            year_range = st.slider(
-                "Choose year range",
-                min_value=min_year,
-                max_value=max_year,
-                value=(min_year, max_year),
-                step=1
-            )
-
-    # Start with search results
+    # Search dataset
     filtered = recommender.search_movies(query).copy()
 
-    # Add year information
     filtered["year"] = filtered["title"].apply(extract_year)
 
-    # Apply genre filter
-    if selected_genre != "All Genres":
+    # Apply filters
+    filtered = apply_genre_filter(filtered, selected_genre)
 
-        filtered = filtered[
-            filtered["genre"].fillna("").apply(
-                lambda value: selected_genre in [
-                    item.strip()
-                    for item in str(value).split(",")
-                ]
-            )
-        ]
-
-    # Apply year filter
-    if year_mode == "Select Year" and selected_year is not None:
+    if year_mode == "Choose a Year" and selected_year is not None:
 
         filtered = filtered[
             filtered["year"] == selected_year
         ]
 
-    elif year_mode == "Select Year Range":
+    elif year_mode == "Choose a Year Range" and year_range:
 
         filtered = filtered[
             filtered["year"].between(
@@ -527,40 +798,54 @@ elif page == "🔎 Discover Movies":
 
     elif year_mode == "Unknown Year":
 
-        filtered = filtered[
-            filtered["year"].isna()
-        ]
+        filtered = filtered[filtered["year"].isna()]
 
-    st.write("")
+    # Sorting
+    if sort_mode == "Title A–Z":
+        filtered = filtered.sort_values("title")
+
+    elif sort_mode == "Title Z–A":
+        filtered = filtered.sort_values("title", ascending=False)
+
+    elif sort_mode == "Newest First":
+        filtered = filtered.sort_values(
+            "year",
+            ascending=False,
+            na_position="last"
+        )
+
+    elif sort_mode == "Oldest First":
+        filtered = filtered.sort_values(
+            "year",
+            ascending=True,
+            na_position="last"
+        )
+
+    st.divider()
+
+    result_count = len(filtered)
 
     st.markdown(
-        f"**{len(filtered):,} movies found**"
+        f"### {result_count:,} Movies Found"
     )
 
-    if filtered.empty:
+    if result_count == 0:
 
         st.info(
-            "No movies found with these filters. "
-            "Try changing the genre, year, or search."
+            "No movies match these filters. Try another search or reset your filters."
         )
 
     else:
 
-        # Pagination
         page_size = 60
-
-        total_pages = max(
-            1,
-            math.ceil(len(filtered) / page_size)
-        )
+        total_pages = max(1, math.ceil(result_count / page_size))
 
         page_number = st.number_input(
-            "Page",
+            "Results Page",
             min_value=1,
             max_value=total_pages,
             value=1,
-            step=1,
-            help=f"Showing up to {page_size} movies per page."
+            step=1
         )
 
         start_index = (int(page_number) - 1) * page_size
@@ -571,20 +856,10 @@ elif page == "🔎 Discover Movies":
 
         st.caption(
             f"Showing {start_index + 1:,}–"
-            f"{start_index + len(page_movies):,} "
-            f"of {len(filtered):,} results"
+            f"{start_index + len(page_movies):,} of {result_count:,}"
         )
 
-        cols = st.columns(3)
-
-        for i, (_, movie) in enumerate(page_movies.iterrows()):
-
-            with cols[i % 3]:
-
-                movie_card(
-                    movie,
-                    f"discover_{start_index + i}"
-                )
+        render_movie_grid(page_movies, f"discover_{start_index}")
 
 
 # ============================================================
@@ -593,34 +868,30 @@ elif page == "🔎 Discover Movies":
 
 elif page == "🤖 AI Recommendations":
 
-    st.markdown("""
-    <div class="section-label">INTELLIGENT DISCOVERY</div>
-    <div class="section-heading">AI Movie Recommendations</div>
-    <div class="section-subtitle">
-        Let machine learning help you discover your next movie.
-    </div>
-    """, unsafe_allow_html=True)
+    section_heading(
+        "INTELLIGENT MOVIE DISCOVERY",
+        "Your Personal Recommendation Engine",
+        "Choose a movie you enjoy and discover similar titles."
+    )
 
     st.markdown("""
     <div class="feature-panel">
-        <div style="font-size:21px;font-weight:700;color:#e9b44c;">
-            🧠 CineMatch Recommendation Engine
+        <div class="feature-title">🧠 How CineMatch AI Works</div>
+        <div class="small-note">
+            The content-based recommendation engine compares movie text
+            features using TF-IDF vectorization and cosine similarity.
+            It finds titles with similar characteristics in the dataset.
         </div>
-        <p style="color:#aeb5c5;">
-            Our content-based recommendation model uses TF-IDF
-            vectorization and cosine similarity to compare
-            movie titles and genres.
-        </p>
     </div>
     """, unsafe_allow_html=True)
 
     selected_movie = st.selectbox(
-        "Choose a movie you like",
+        "Choose a movie",
         movies["title"].tolist()
     )
 
     if st.button(
-        "✨ Generate AI Recommendations",
+        "✨ Discover Similar Movies",
         use_container_width=True
     ):
         st.session_state.selected_movie = selected_movie
@@ -634,23 +905,30 @@ elif page == "🤖 AI Recommendations":
         st.markdown(
             f"""
             <div class="section-label">YOUR SELECTED MOVIE</div>
-            <div class="section-heading">
-                Recommendations based on {html.escape(chosen)}
-            </div>
+            <div class="section-heading">{html.escape(chosen)}</div>
             """,
             unsafe_allow_html=True
         )
 
         recommendations = recommender.recommend(
             chosen,
-            limit=9
+            limit=12
         )
 
         if recommendations.empty:
 
-            st.info("No similar movies were found in your dataset.")
+            st.info("No similar movies were found.")
 
         else:
+
+            recommendations = recommendations.copy()
+            recommendations["year"] = recommendations["title"].apply(
+                extract_year
+            )
+
+            st.markdown(
+                f"### {len(recommendations)} Suggested Movies"
+            )
 
             cols = st.columns(3)
 
@@ -660,15 +938,26 @@ elif page == "🤖 AI Recommendations":
 
                 with cols[i % 3]:
 
-                    movie_card(movie, f"recommend_{i}")
-
-                    st.caption(
-                        f"Model similarity: {movie['similarity']:.1%}"
+                    movie_card(
+                        movie,
+                        f"ai_recommend_{i}"
                     )
 
+                    if "similarity" in movie.index:
+                        st.progress(
+                            max(
+                                0.0,
+                                min(1.0, float(movie["similarity"]))
+                            )
+                        )
+
+                        st.caption(
+                            f"Similarity score: {float(movie['similarity']):.1%}"
+                        )
+
             st.caption(
-                "Similarity is based on movie title and genre text. "
-                "It is not a prediction of personal enjoyment."
+                "Similarity scores measure text-feature similarity, "
+                "not the probability that you will enjoy a movie."
             )
 
 
@@ -676,33 +965,27 @@ elif page == "🤖 AI Recommendations":
 # WATCHLIST
 # ============================================================
 
-elif page == "❤️ My Watchlist":
+elif page == "❤️ Watchlist":
 
-    st.markdown("""
-    <div class="section-label">YOUR PERSONAL COLLECTION</div>
-    <div class="section-heading">My Watchlist ❤️</div>
-    <div class="section-subtitle">
-        Movies you have saved for later.
-    </div>
-    """, unsafe_allow_html=True)
+    section_heading(
+        "YOUR PERSONAL COLLECTION",
+        "Your Movie Watchlist",
+        "All the movies you have saved for later."
+    )
 
     if not st.session_state.watchlist:
 
         st.markdown("""
         <div class="feature-panel">
-            <div style="font-size:38px;">🍿</div>
-            <div style="font-size:21px;font-weight:700;">
-                Your watchlist is waiting.
+            <div style="font-size:42px;">🍿</div>
+            <div class="feature-title">Your watchlist is empty</div>
+            <div class="small-note">
+                Explore the collection and add movies you want to watch.
             </div>
-            <p style="color:#aeb5c5;">
-                Explore movies and save your favorites here.
-            </p>
         </div>
         """, unsafe_allow_html=True)
 
     else:
-
-        st.metric("Movies Saved", len(st.session_state.watchlist))
 
         saved_movies = movies[
             movies["title"].isin(st.session_state.watchlist)
@@ -710,16 +993,65 @@ elif page == "❤️ My Watchlist":
 
         saved_movies["year"] = saved_movies["title"].apply(extract_year)
 
-        cols = st.columns(3)
+        c1, c2 = st.columns(2)
 
-        for i, (_, movie) in enumerate(saved_movies.iterrows()):
+        c1.metric("Movies Saved", len(saved_movies))
 
-            with cols[i % 3]:
-                movie_card(movie, f"watchlist_{i}")
+        known_years = saved_movies["year"].dropna()
 
-        if st.button("Clear Entire Watchlist"):
+        c2.metric(
+            "Different Release Years",
+            known_years.nunique()
+        )
+
+        sort_watchlist = st.selectbox(
+            "Organize Watchlist",
+            [
+                "Recently Added",
+                "Title A–Z",
+                "Newest First",
+                "Oldest First"
+            ]
+        )
+
+        if sort_watchlist == "Recently Added":
+            saved_movies["_order"] = saved_movies["title"].apply(
+                lambda title: st.session_state.watchlist.index(title)
+            )
+            saved_movies = saved_movies.sort_values(
+                "_order",
+                ascending=False
+            )
+
+        elif sort_watchlist == "Title A–Z":
+            saved_movies = saved_movies.sort_values("title")
+
+        elif sort_watchlist == "Newest First":
+            saved_movies = saved_movies.sort_values(
+                "year",
+                ascending=False,
+                na_position="last"
+            )
+
+        elif sort_watchlist == "Oldest First":
+            saved_movies = saved_movies.sort_values(
+                "year",
+                ascending=True,
+                na_position="last"
+            )
+
+        render_movie_grid(saved_movies, "watchlist")
+
+        st.divider()
+
+        if st.button("🗑 Clear Entire Watchlist"):
             st.session_state.watchlist = []
             st.rerun()
+
+        st.caption(
+            "Note: The watchlist is session-based and may reset "
+            "when the app session ends."
+        )
 
 
 # ============================================================
@@ -728,13 +1060,11 @@ elif page == "❤️ My Watchlist":
 
 elif page == "📊 Analytics":
 
-    st.markdown("""
-    <div class="section-label">DATA INSIGHTS</div>
-    <div class="section-heading">Movie Analytics Dashboard</div>
-    <div class="section-subtitle">
-        Explore the structure of your movie dataset.
-    </div>
-    """, unsafe_allow_html=True)
+    section_heading(
+        "DATA INTELLIGENCE",
+        "Movie Analytics",
+        "Explore genres, release years, and the structure of your collection."
+    )
 
     stats = recommender.get_statistics()
 
@@ -742,44 +1072,50 @@ elif page == "📊 Analytics":
         stats["genre_distribution"]
     ).sort_values(ascending=False)
 
-    c1, c2, c3 = st.columns(3)
+    # Metrics
+    c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Movies", f"{stats['total_movies']:,}")
-    c2.metric("Unique Genres", stats["total_genres"])
-
-    c3.metric(
-        "Largest Genre",
-        genre_counts.index[0]
-        if not genre_counts.empty else "N/A"
+    c1.metric("Total Movies", f"{len(movies):,}")
+    c2.metric("Unique Genres", len(genre_counts))
+    c3.metric("Release Years", len(available_years))
+    c4.metric(
+        "Watchlist Movies",
+        len(st.session_state.watchlist)
     )
 
-    st.write("")
+    st.divider()
 
-    left, right = st.columns([1.5, 1])
+    # Genre analysis
+    st.markdown("### 🎭 Genre Insights")
+
+    left, right = st.columns([1.4, 1])
 
     with left:
 
-        st.markdown("### Movies by Genre")
+        st.markdown("#### Movies by Genre")
         st.bar_chart(genre_counts)
 
     with right:
 
-        st.markdown("### Genre Distribution")
+        st.markdown("#### Genre Breakdown")
 
         for genre, count in genre_counts.items():
 
-            percentage = count / len(movies) * 100
+            percentage = count / max(1, len(movies)) * 100
 
             st.markdown(
                 f"""
-                <div style="margin-bottom:15px;">
+                <div style="margin:0 0 14px 0;">
                     <div style="display:flex;justify-content:space-between;">
-                        <span style="color:#f4f5f8;">
+                        <span style="color:#f5f6fa;">
                             {html.escape(str(genre))}
                         </span>
-                        <span style="color:#e9b44c;">
-                            {count} ({percentage:.1f}%)
+                        <span style="color:#e9b44c;font-weight:700;">
+                            {count:,}
                         </span>
+                    </div>
+                    <div style="height:6px;background:#252e3d;border-radius:10px;margin-top:6px;">
+                        <div style="height:6px;width:{min(100, percentage)}%;background:#e9b44c;border-radius:10px;"></div>
                     </div>
                 </div>
                 """,
@@ -788,22 +1124,62 @@ elif page == "📊 Analytics":
 
     st.divider()
 
-    st.markdown("### Dataset Preview")
+    # Release year analytics
+    st.markdown("### 📅 Release Year Trends")
+
+    year_data = movies.dropna(subset=["year"]).copy()
+    year_data["year"] = year_data["year"].astype(int)
+
+    if not year_data.empty:
+
+        yearly_counts = (
+            year_data.groupby("year")
+            .size()
+            .sort_index()
+        )
+
+        st.markdown("#### Movies Released Over Time")
+        st.line_chart(yearly_counts)
+
+        y1, y2, y3 = st.columns(3)
+
+        y1.metric(
+            "Earliest Release",
+            int(year_data["year"].min())
+        )
+
+        y2.metric(
+            "Latest Release",
+            int(year_data["year"].max())
+        )
+
+        y3.metric(
+            "Most Represented Year",
+            int(yearly_counts.idxmax())
+        )
+
+    else:
+
+        st.info("No release-year information is available.")
+
+    st.divider()
+
+    # Dataset preview and download
+    st.markdown("### 🗂 Dataset Explorer")
 
     preview = movies.copy()
-    preview["year"] = preview["title"].apply(extract_year)
 
     st.dataframe(
         preview,
         use_container_width=True,
         hide_index=True,
-        height=400
+        height=420
     )
 
     st.download_button(
-        "⬇ Download Movie Dataset",
+        "⬇ Download Complete Movie Dataset",
         data=preview.to_csv(index=False).encode("utf-8"),
-        file_name="cinematch_movies.csv",
+        file_name="cinematch_movie_dataset.csv",
         mime="text/csv"
     )
 
@@ -814,9 +1190,11 @@ elif page == "📊 Analytics":
 
 st.markdown("""
 <div class="footer">
-    🎬 CINEMATCH AI · DISCOVER YOUR NEXT FAVORITE STORY
+    🎬 CINEMATCH AI
+    <br>
+    DISCOVER MORE · EXPLORE STORIES · FIND YOUR NEXT FAVORITE
     <br><br>
-    Built with Python, Streamlit and Scikit-learn
+    Built with Python · Streamlit · Pandas · Scikit-learn
     <br>
     Powered by TF-IDF and Cosine Similarity
 </div>
