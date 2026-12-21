@@ -17,17 +17,11 @@ def get_api_key():
 
 
 def split_movie_title(title):
-    """
-    Separate a movie title from a trailing release year.
-
-    Example:
-    Inception (2010) -> ("Inception", 2010)
-    """
+    """Separate a movie title from its trailing release year."""
     if not title:
         return "", None
 
     title = str(title).strip()
-
     match = re.search(r"\((\d{4})\)\s*$", title)
 
     if match:
@@ -65,7 +59,6 @@ def _search_movie_cached(title, year, api_key):
         response.raise_for_status()
         results = response.json().get("results", [])
 
-        # Retry without the year if the year-specific search finds nothing.
         if not results and year:
             params.pop("primary_release_year", None)
 
@@ -111,7 +104,6 @@ def _search_movie_cached(title, year, api_key):
             )
 
         results.sort(key=result_score)
-
         return results[0]
 
     except (requests.RequestException, ValueError, TypeError):
@@ -119,7 +111,7 @@ def _search_movie_cached(title, year, api_key):
 
 
 def search_movie(title):
-    """Find a movie on TMDB using its title and optional release year."""
+    """Find a movie on TMDB using its title and optional year."""
 
     api_key = get_api_key()
 
@@ -133,7 +125,7 @@ def search_movie(title):
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _get_movie_details_cached(movie_id, api_key):
-    """Retrieve complete movie information from TMDB."""
+    """Retrieve movie details, including cast and crew."""
 
     if not api_key or not movie_id:
         return None
@@ -141,12 +133,14 @@ def _get_movie_details_cached(movie_id, api_key):
     try:
         response = requests.get(
             f"{TMDB_BASE_URL}/movie/{movie_id}",
-            params={"api_key": api_key},
+            params={
+                "api_key": api_key,
+                "append_to_response": "credits",
+            },
             timeout=15,
         )
 
         response.raise_for_status()
-
         return response.json()
 
     except (requests.RequestException, ValueError):
@@ -174,13 +168,12 @@ def get_poster_url(poster_path):
 
 
 def get_movie_metadata(title):
-    """Search for a movie and return its TMDB metadata."""
-
+    """Search for a movie and return its metadata."""
     return search_movie(title)
 
 
 def get_full_movie_details(title):
-    """Search for a movie and retrieve its complete details."""
+    """Search for a movie and retrieve complete details."""
 
     movie = search_movie(title)
 
