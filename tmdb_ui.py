@@ -5,7 +5,67 @@ from tmdb_client import (
     get_full_movie_details,
     get_poster_url,
     get_api_key,
+    search_movie,
 )
+
+
+def render_movie_poster(title):
+    """Display a cached TMDB poster and rating for a movie card."""
+
+    movie = None
+
+    if get_api_key():
+        movie = search_movie(title)
+
+    if movie:
+        poster_url = get_poster_url(movie.get("poster_path"))
+        rating = movie.get("vote_average")
+
+        if poster_url:
+            st.image(
+                poster_url,
+                use_container_width=True
+            )
+        else:
+            st.markdown(
+                """
+                <div style="
+                    height:220px;
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    background:linear-gradient(145deg,#202a3a,#111722);
+                    border-radius:12px;
+                    font-size:48px;
+                ">🎬</div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        if rating is not None:
+            try:
+                st.caption(f"⭐ TMDB Rating: {float(rating):.1f}/10")
+            except (ValueError, TypeError):
+                st.caption("⭐ Rating unavailable")
+        else:
+            st.caption("⭐ Rating unavailable")
+
+    else:
+        st.markdown(
+            """
+            <div style="
+                height:220px;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                background:linear-gradient(145deg,#202a3a,#111722);
+                border-radius:12px;
+                font-size:48px;
+            ">🎬</div>
+            """,
+            unsafe_allow_html=True
+        )
+        st.caption("Movie poster unavailable")
 
 
 def render_movie_details(title):
