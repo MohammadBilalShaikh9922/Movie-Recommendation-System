@@ -1,8 +1,9 @@
 
 # ============================================================
 # CINEMATCH AI
-# MACHINE LEARNING MOVIE RECOMMENDATION ENGINE
-# Version 2.0
+# SCALABLE MOVIE RECOMMENDATION ENGINE
+# Version 3.0
+# Supports MovieLens datasets
 # ============================================================
 
 import re
@@ -14,24 +15,18 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 class MovieRecommender:
-    """
-    Content-based movie recommendation engine.
-
-    Uses TF-IDF and cosine similarity to identify
-    movies with similar textual characteristics.
-    """
 
     def __init__(self, csv_path="movies.csv"):
+
         self.csv_path = Path(csv_path)
         self.movies = pd.DataFrame()
         self.tfidf_matrix = None
-        self.similarity_matrix = None
         self.vectorizer = None
 
         self.load_data()
 
     # --------------------------------------------------------
-    # LOAD DATA
+    # LOAD DATASET
     # --------------------------------------------------------
 
     def load_data(self):
@@ -49,11 +44,19 @@ class MovieRecommender:
 
         if "title" not in self.movies.columns:
             raise ValueError(
-                "Dataset must contain a 'title' column."
+                "Dataset must contain a title column."
             )
 
+        # Support both the original dataset and MovieLens.
         if "genre" not in self.movies.columns:
-            self.movies["genre"] = "Unknown"
+
+            if "genres" in self.movies.columns:
+                self.movies.rename(
+                    columns={"genres": "genre"},
+                    inplace=True
+                )
+            else:
+                self.movies["genre"] = "Unknown"
 
         self.movies["title"] = (
             self.movies["title"]
@@ -87,7 +90,7 @@ class MovieRecommender:
         self.build_model()
 
     # --------------------------------------------------------
-    # TEXT PREPROCESSING
+    # TEXT CLEANING
     # --------------------------------------------------------
 
     @staticmethod
@@ -117,7 +120,6 @@ class MovieRecommender:
 
         if self.movies.empty:
             self.tfidf_matrix = None
-            self.similarity_matrix = None
             return
 
         self.movies["combined_features"] = (
@@ -129,18 +131,12 @@ class MovieRecommender:
         self.vectorizer = TfidfVectorizer(
             stop_words="english",
             ngram_range=(1, 2),
-            max_features=5000
+            max_features=10000
         )
 
-        self.tfidf_matrix = (
-            self.vectorizer.fit_transform(
-                self.movies["combined_features"]
-            )
-        )
-
-        self.similarity_matrix = cosine_similarity(
-            self.tfidf_matrix,
-            self.tfidf_matrix
+        # Keep the matrix sparse to reduce memory usage.
+        self.tfidf_matrix = self.vectorizer.fit_transform(
+            self.movies["combined_features"]
         )
 
     # --------------------------------------------------------
@@ -149,7 +145,7 @@ class MovieRecommender:
 
     def recommend(self, movie_title, limit=6):
 
-        if self.movies.empty:
+        if self.movies.empty or self.tfidf_matrix is None:
             return pd.DataFrame()
 
         matches = self.movies[
@@ -162,38 +158,28 @@ class MovieRecommender:
 
         movie_index = matches.index[0]
 
-        scores = list(
-            enumerate(
-                self.similarity_matrix[movie_index]
-            )
+        # Compare only the selected movie with the collection.
+        scores = cosine_similarity(
+            self.tfidf_matrix[movie_index],
+            self.tfidf_matrix
+        ).flatten()
+
+        results = self.movies.copy()
+
+        results["similarity"] = scores
+
+        results = results[
+            results.index != movie_index
+        ]
+
+        results = results.sort_values(
+            "similarity",
+            ascending=False
         )
 
-        scores = sorted(
-            scores,
-            key=lambda item: item[1],
-            reverse=True
-        )
-
-        recommendations = []
-
-        for index, score in scores:
-
-            # Exclude the selected movie itself.
-            if index == movie_index:
-                continue
-
-            movie = self.movies.iloc[index]
-
-            recommendations.append({
-                "title": movie["title"],
-                "genre": movie["genre"],
-                "similarity": round(float(score), 4)
-            })
-
-            if len(recommendations) >= limit:
-                break
-
-        return pd.DataFrame(recommendations)
+        return results[
+            ["title", "genre", "similarity"]
+        ].head(limit).reset_index(drop=True)
 
     # --------------------------------------------------------
     # SEARCH MOVIES
@@ -202,30 +188,56 @@ class MovieRecommender:
     def search_movies(self, query):
 
         if self.movies.empty:
-            return self.movies.copy()
+            return pd.DataFrame()
 
         query = str(query).strip()
 
         if not query:
-            return self.movies.copy()
+            return self.movies[
+                ["title", "genre"]
+            ].copy()
 
         results = self.movies[
             self.movies["title"].str.contains(
                 query,
                 case=False,
-                na=False
+                na=False,
+                regex=False
             )
             |
             self.movies["genre"].str.contains(
                 query,
                 case=False,
-                na=False
+                na=False,
+                regex=False
             )
         ]
 
         return results[
             ["title", "genre"]
         ].reset_index(drop=True)
+
+    # --------------------------------------------------------
+    # AVAILABLE GENRES
+    # --------------------------------------------------------
+
+    def get_genres(self):
+
+        if self.movies.empty:
+            return []
+
+        genres = set()
+
+        for value in self.movies["genre"].dropna():
+
+            for genre in str(value).split("|"):
+
+                genre = genre.strip()
+
+                if genre and genre.lower() != "(no genres listed)":
+                    genres.add(genre)
+
+        return sorted(genres)
 
     # --------------------------------------------------------
     # FILTER BY GENRE
@@ -242,26 +254,18 @@ class MovieRecommender:
             ].copy()
 
         results = self.movies[
-            self.movies["genre"].str.lower()
-            == str(genre).lower()
+            self.movies["genre"].apply(
+                lambda value: str(genre).lower()
+                in [
+                    item.strip().lower()
+                    for item in str(value).split("|")
+                ]
+            )
         ]
 
         return results[
             ["title", "genre"]
         ].reset_index(drop=True)
-
-    # --------------------------------------------------------
-    # AVAILABLE GENRES
-    # --------------------------------------------------------
-
-    def get_genres(self):
-
-        if self.movies.empty:
-            return []
-
-        return sorted(
-            self.movies["genre"].dropna().unique().tolist()
-        )
 
     # --------------------------------------------------------
     # DATASET STATISTICS
@@ -270,21 +274,38 @@ class MovieRecommender:
     def get_statistics(self):
 
         if self.movies.empty:
+
             return {
                 "total_movies": 0,
                 "total_genres": 0,
                 "genre_distribution": {}
             }
 
-        distribution = (
-            self.movies["genre"]
-            .value_counts()
-            .to_dict()
+        distribution = {}
+
+        for genre in self.get_genres():
+
+            count = self.movies["genre"].apply(
+                lambda value: genre.lower()
+                in [
+                    item.strip().lower()
+                    for item in str(value).split("|")
+                ]
+            ).sum()
+
+            distribution[genre] = int(count)
+
+        distribution = dict(
+            sorted(
+                distribution.items(),
+                key=lambda item: item[1],
+                reverse=True
+            )
         )
 
         return {
             "total_movies": len(self.movies),
-            "total_genres": self.movies["genre"].nunique(),
+            "total_genres": len(self.get_genres()),
             "genre_distribution": distribution
         }
 
@@ -297,32 +318,30 @@ if __name__ == "__main__":
 
     recommender = MovieRecommender()
 
+    stats = recommender.get_statistics()
+
     print("\n🎬 CINEMATCH AI")
     print("=" * 45)
 
-    statistics = recommender.get_statistics()
-
-    print("Total Movies:", statistics["total_movies"])
-    print("Total Genres:", statistics["total_genres"])
+    print("Total Movies:", stats["total_movies"])
+    print("Total Genres:", stats["total_genres"])
 
     print("\nAvailable Genres:")
 
     for genre in recommender.get_genres():
         print("-", genre)
 
-    movie_list = recommender.movies["title"].tolist()
+    if not recommender.movies.empty:
 
-    if movie_list:
-
-        selected = movie_list[0]
+        selected = recommender.movies.iloc[0]["title"]
 
         print(f"\nRecommendations for: {selected}")
 
-        results = recommender.recommend(selected)
+        recommendations = recommender.recommend(
+            selected,
+            limit=10
+        )
 
-        if results.empty:
-            print("No recommendations found.")
-        else:
-            print(
-                results.to_string(index=False)
-            )
+        print(
+            recommendations.to_string(index=False)
+        )
