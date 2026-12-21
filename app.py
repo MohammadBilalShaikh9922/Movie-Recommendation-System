@@ -2,11 +2,12 @@
 # ============================================================
 # CINEMATCH AI
 # INTELLIGENT MOVIE DISCOVERY PLATFORM
-# Version 3.1 — Large Dataset Optimized
+# Version 3.2 — Year-wise Movie Discovery
 # ============================================================
 
 import html
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -14,10 +15,6 @@ import streamlit as st
 
 from movie_recommender import MovieRecommender
 
-
-# ============================================================
-# PAGE CONFIGURATION
-# ============================================================
 
 st.set_page_config(
     page_title="CineMatch AI | Movie Discovery",
@@ -155,6 +152,13 @@ h1, h2, h3 {
     font-weight: 700;
 }
 
+.movie-year {
+    display: inline-block;
+    color: #aeb5c5;
+    font-size: 11px;
+    margin-top: 9px;
+}
+
 .feature-panel {
     background: linear-gradient(130deg, #191f2d, #111520);
     border: 1px solid rgba(233,180,76,0.17);
@@ -236,6 +240,31 @@ if movies.empty:
 
 
 # ============================================================
+# EXTRACT RELEASE YEAR FROM MOVIE TITLE
+# ============================================================
+
+def extract_year(title):
+    """
+    Extract a four-digit release year from titles such as:
+    Toy Story (1995)
+    Jumanji (1995)
+    """
+    match = re.search(r"\((18|19|20)\d{2}\)\s*$", str(title))
+
+    if match:
+        return int(match.group(0).strip("() "))
+
+    return None
+
+
+movies["year"] = movies["title"].apply(extract_year)
+
+available_years = sorted(
+    movies["year"].dropna().astype(int).unique().tolist()
+)
+
+
+# ============================================================
 # SESSION STATE
 # ============================================================
 
@@ -255,12 +284,21 @@ def movie_card(movie, key, show_add=True):
     title = str(movie["title"])
     genre = str(movie["genre"])
 
+    year = movie.get("year")
+
+    year_text = (
+        str(int(year))
+        if pd.notna(year)
+        else "Year unavailable"
+    )
+
     st.markdown(
         f"""
         <div class="movie-card">
             <div class="movie-icon">🎬</div>
             <div class="movie-title">{html.escape(title)}</div>
             <span class="movie-genre">{html.escape(genre)}</span>
+            <div class="movie-year">📅 {html.escape(year_text)}</div>
         </div>
         """,
         unsafe_allow_html=True
@@ -390,7 +428,7 @@ if page == "🏠 Home":
 
 
 # ============================================================
-# DISCOVER MOVIES
+# DISCOVER MOVIES — SEARCH + GENRE + YEAR
 # ============================================================
 
 elif page == "🔎 Discover Movies":
@@ -399,7 +437,7 @@ elif page == "🔎 Discover Movies":
     <div class="section-label">EXPLORE THE COLLECTION</div>
     <div class="section-heading">Discover Movies</div>
     <div class="section-subtitle">
-        Search movies and filter your collection by genre.
+        Search movies and filter your collection by genre and release year.
     </div>
     """, unsafe_allow_html=True)
 
@@ -408,14 +446,60 @@ elif page == "🔎 Discover Movies":
         placeholder="Enter a movie title or genre..."
     )
 
+    # Genre filter
     genres = ["All Genres"] + recommender.get_genres()
 
-    selected_genre = st.selectbox("Select genre", genres)
+    selected_genre = st.selectbox(
+        "Select genre",
+        genres
+    )
 
-    filtered = recommender.search_movies(query)
+    # Year filter
+    year_options = [
+        "All Years",
+        "Select Year",
+        "Select Year Range",
+        "Unknown Year"
+    ]
 
-    # Match individual genres inside multi-genre entries.
+    year_mode = st.selectbox(
+        "Filter by release year",
+        year_options
+    )
+
+    selected_year = None
+
+    if year_mode == "Select Year":
+
+        selected_year = st.selectbox(
+            "Choose release year",
+            sorted(available_years, reverse=True)
+        )
+
+    elif year_mode == "Select Year Range":
+
+        if available_years:
+
+            min_year = min(available_years)
+            max_year = max(available_years)
+
+            year_range = st.slider(
+                "Choose year range",
+                min_value=min_year,
+                max_value=max_year,
+                value=(min_year, max_year),
+                step=1
+            )
+
+    # Start with search results
+    filtered = recommender.search_movies(query).copy()
+
+    # Add year information
+    filtered["year"] = filtered["title"].apply(extract_year)
+
+    # Apply genre filter
     if selected_genre != "All Genres":
+
         filtered = filtered[
             filtered["genre"].fillna("").apply(
                 lambda value: selected_genre in [
@@ -425,16 +509,46 @@ elif page == "🔎 Discover Movies":
             )
         ]
 
-    st.write(f"**{len(filtered):,} movies found**")
+    # Apply year filter
+    if year_mode == "Select Year" and selected_year is not None:
+
+        filtered = filtered[
+            filtered["year"] == selected_year
+        ]
+
+    elif year_mode == "Select Year Range":
+
+        filtered = filtered[
+            filtered["year"].between(
+                year_range[0],
+                year_range[1]
+            )
+        ]
+
+    elif year_mode == "Unknown Year":
+
+        filtered = filtered[
+            filtered["year"].isna()
+        ]
+
+    st.write("")
+
+    st.markdown(
+        f"**{len(filtered):,} movies found**"
+    )
 
     if filtered.empty:
 
-        st.info("No movies found. Try another search.")
+        st.info(
+            "No movies found with these filters. "
+            "Try changing the genre, year, or search."
+        )
 
     else:
 
-        # Pagination prevents thousands of cards rendering at once.
+        # Pagination
         page_size = 60
+
         total_pages = max(
             1,
             math.ceil(len(filtered) / page_size)
@@ -450,6 +564,7 @@ elif page == "🔎 Discover Movies":
         )
 
         start_index = (int(page_number) - 1) * page_size
+
         page_movies = filtered.iloc[
             start_index:start_index + page_size
         ]
@@ -465,6 +580,7 @@ elif page == "🔎 Discover Movies":
         for i, (_, movie) in enumerate(page_movies.iterrows()):
 
             with cols[i % 3]:
+
                 movie_card(
                     movie,
                     f"discover_{start_index + i}"
@@ -590,7 +706,9 @@ elif page == "❤️ My Watchlist":
 
         saved_movies = movies[
             movies["title"].isin(st.session_state.watchlist)
-        ]
+        ].copy()
+
+        saved_movies["year"] = saved_movies["title"].apply(extract_year)
 
         cols = st.columns(3)
 
@@ -672,8 +790,11 @@ elif page == "📊 Analytics":
 
     st.markdown("### Dataset Preview")
 
+    preview = movies.copy()
+    preview["year"] = preview["title"].apply(extract_year)
+
     st.dataframe(
-        movies,
+        preview,
         use_container_width=True,
         hide_index=True,
         height=400
@@ -681,7 +802,7 @@ elif page == "📊 Analytics":
 
     st.download_button(
         "⬇ Download Movie Dataset",
-        data=movies.to_csv(index=False).encode("utf-8"),
+        data=preview.to_csv(index=False).encode("utf-8"),
         file_name="cinematch_movies.csv",
         mime="text/csv"
     )
