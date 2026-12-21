@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from movie_recommender import MovieRecommender
-
+from tmdb_ui import render_movie_details
 
 # ============================================================
 # PAGE CONFIGURATION
@@ -1005,6 +1005,15 @@ elif page == "🤖 AI Recommendations":
             """,
             unsafe_allow_html=True
         )
+        if st.button(
+            "🎬 View Full Movie Details",
+            key="view_selected_tmdb_details",
+            use_container_width=True
+        ):
+            st.session_state["show_tmdb_details"] = True
+        
+        if st.session_state.get("show_tmdb_details", False):
+            render_movie_details(chosen)
 
         recommendations = recommender.recommend(
             chosen,
