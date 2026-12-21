@@ -862,6 +862,7 @@ elif page == "🔎 Discover":
         render_movie_grid(page_movies, f"discover_{start_index}")
 
 
+
 # ============================================================
 # AI RECOMMENDATIONS
 # ============================================================
@@ -887,12 +888,61 @@ elif page == "🤖 AI Recommendations":
 
     selected_movie = st.selectbox(
         "Choose a movie",
-        movies["title"].tolist()
+        movies["title"].tolist(),
+        key="ai_selected_movie"
     )
+
+    # --------------------------------------------------------
+    # RECOMMENDATION YEAR FILTERS
+    # --------------------------------------------------------
+
+    st.markdown("#### 📅 Filter Recommendations by Release Year")
+
+    year_mode_ai = st.selectbox(
+        "Release Year",
+        [
+            "All Years",
+            "Choose a Year",
+            "Choose a Year Range",
+            "Unknown Year"
+        ],
+        key="ai_year_mode"
+    )
+
+    selected_year_ai = None
+    year_range_ai = None
+
+    if year_mode_ai == "Choose a Year" and available_years:
+
+        selected_year_ai = st.selectbox(
+            "Select a release year",
+            sorted(available_years, reverse=True),
+            key="ai_selected_year"
+        )
+
+    elif year_mode_ai == "Choose a Year Range" and available_years:
+
+        year_range_ai = st.slider(
+            "Select a release period",
+            min_value=min(available_years),
+            max_value=max(available_years),
+            value=(min(available_years), max(available_years)),
+            key="ai_year_range"
+        )
+
+    st.caption(
+        "The year filter applies to recommended movies, "
+        "not to the movie you select above."
+    )
+
+    # --------------------------------------------------------
+    # GENERATE RECOMMENDATIONS
+    # --------------------------------------------------------
 
     if st.button(
         "✨ Discover Similar Movies",
-        use_container_width=True
+        use_container_width=True,
+        key="generate_ai_recommendations"
     ):
         st.session_state.selected_movie = selected_movie
 
@@ -910,9 +960,11 @@ elif page == "🤖 AI Recommendations":
             unsafe_allow_html=True
         )
 
+        # Fetch a larger recommendation pool so year filters
+        # have more results to work with.
         recommendations = recommender.recommend(
             chosen,
-            limit=12
+            limit=100
         )
 
         if recommendations.empty:
@@ -922,44 +974,89 @@ elif page == "🤖 AI Recommendations":
         else:
 
             recommendations = recommendations.copy()
+
             recommendations["year"] = recommendations["title"].apply(
                 extract_year
             )
 
-            st.markdown(
-                f"### {len(recommendations)} Suggested Movies"
-            )
+            # Apply selected year filter
+            if year_mode_ai == "Choose a Year" and selected_year_ai is not None:
 
-            cols = st.columns(3)
+                recommendations = recommendations[
+                    recommendations["year"] == selected_year_ai
+                ]
 
-            for i, (_, movie) in enumerate(
-                recommendations.iterrows()
-            ):
+            elif year_mode_ai == "Choose a Year Range" and year_range_ai:
 
-                with cols[i % 3]:
-
-                    movie_card(
-                        movie,
-                        f"ai_recommend_{i}"
+                recommendations = recommendations[
+                    recommendations["year"].between(
+                        year_range_ai[0],
+                        year_range_ai[1]
                     )
+                ]
 
-                    if "similarity" in movie.index:
-                        st.progress(
-                            max(
-                                0.0,
-                                min(1.0, float(movie["similarity"]))
+            elif year_mode_ai == "Unknown Year":
+
+                recommendations = recommendations[
+                    recommendations["year"].isna()
+                ]
+
+            # Keep the top 12 recommendations after filtering
+            recommendations = recommendations.head(12)
+
+            st.divider()
+
+            if recommendations.empty:
+
+                st.warning(
+                    "No recommendations match this release-year filter. "
+                    "Try another year or select All Years."
+                )
+
+            else:
+
+                st.markdown(
+                    f"### {len(recommendations)} Suggested Movies"
+                )
+
+                st.caption(
+                    f"Showing recommendations for: {year_mode_ai}"
+                )
+
+                cols = st.columns(3)
+
+                for i, (_, movie) in enumerate(
+                    recommendations.iterrows()
+                ):
+
+                    with cols[i % 3]:
+
+                        movie_card(
+                            movie,
+                            f"ai_recommend_{i}"
+                        )
+
+                        if "similarity" in movie.index:
+
+                            st.progress(
+                                max(
+                                    0.0,
+                                    min(
+                                        1.0,
+                                        float(movie["similarity"])
+                                    )
+                                )
                             )
-                        )
 
-                        st.caption(
-                            f"Similarity score: {float(movie['similarity']):.1%}"
-                        )
+                            st.caption(
+                                f"Similarity score: "
+                                f"{float(movie['similarity']):.1%}"
+                            )
 
-            st.caption(
-                "Similarity scores measure text-feature similarity, "
-                "not the probability that you will enjoy a movie."
-            )
-
+                st.caption(
+                    "Similarity scores measure text-feature similarity, "
+                    "not the probability that you will enjoy a movie."
+                )
 
 # ============================================================
 # WATCHLIST
