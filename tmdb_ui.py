@@ -8,11 +8,15 @@ from tmdb_client import (
     get_poster_url,
     get_api_key,
     search_movie,
+    get_watch_providers,
 )
 
 
+TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w185"
+
+
 def render_movie_poster(title):
-    """Display a consistently sized, centered TMDB poster and rating."""
+    """Display a centered TMDB poster and rating."""
 
     movie = search_movie(title) if get_api_key() else None
 
@@ -102,8 +106,89 @@ def render_movie_poster(title):
     )
 
 
+def render_watch_providers(movie_id, region="IN", watch_link=None):
+    """Display regional streaming, rental and purchase options."""
+
+    st.divider()
+    st.markdown("### 📺 Where to Watch")
+
+    st.caption(
+        f"Streaming availability for region: {region.upper()}"
+    )
+
+    providers = get_watch_providers(movie_id, region)
+
+    if not providers:
+        st.info(
+            "OTT availability is currently unavailable for this movie "
+            "in the selected region."
+        )
+        return
+
+    categories = [
+        ("flatrate", "▶ Subscription Streaming"),
+        ("free", "🆓 Free Streaming"),
+        ("ads", "📢 Free with Ads"),
+        ("rent", "🎟️ Rent"),
+        ("buy", "🛒 Buy"),
+    ]
+
+    found_provider = False
+
+    for category_key, category_title in categories:
+
+        category_providers = providers.get(category_key, [])
+
+        if not category_providers:
+            continue
+
+        found_provider = True
+
+        st.markdown(f"#### {category_title}")
+
+        columns = st.columns(4)
+
+        for index, provider in enumerate(category_providers):
+
+            provider_name = provider.get(
+                "provider_name",
+                "Unknown Provider"
+            )
+
+            logo_path = provider.get("logo_path")
+
+            with columns[index % 4]:
+
+                if logo_path:
+                    logo_url = (
+                        f"{TMDB_IMAGE_BASE}{logo_path}"
+                    )
+
+                    st.image(
+                        logo_url,
+                        width=65
+                    )
+
+                st.caption(provider_name)
+
+    if not found_provider:
+        st.info("No providers were listed for this movie.")
+
+    if watch_link:
+        st.link_button(
+            "🌐 Open Streaming Options",
+            watch_link,
+            use_container_width=True
+        )
+
+    st.caption(
+        "OTT availability is supplied by TMDB and may change. "
+        "Check the provider for current subscription and regional access."
+    )
+
+
 def _render_movie_details_content(title):
-    """Render the complete movie information."""
+    """Render complete movie information and OTT availability."""
 
     if not get_api_key():
         st.warning(
@@ -139,6 +224,7 @@ def _render_movie_details_content(title):
             st.caption("Poster unavailable")
 
     with right:
+
         rating = details.get("vote_average")
 
         if rating is not None:
@@ -214,6 +300,12 @@ def _render_movie_details_content(title):
     else:
         st.caption("Cast information unavailable.")
 
+    render_watch_providers(
+        movie_id=details.get("id"),
+        region="IN",
+        watch_link=details.get("watch/providers", {}).get("link")
+    )
+
     st.caption(
         "Movie information and images provided by TMDB. "
         "This product uses the TMDB API but is not endorsed or certified by TMDB."
@@ -229,4 +321,3 @@ def render_movie_details_dialog(title):
 def render_movie_details(title):
     """Keep the existing inline movie-details display available."""
     _render_movie_details_content(title)
-
