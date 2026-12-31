@@ -1367,34 +1367,48 @@ elif page == "🤖 AI Recommendations":
                     f"Showing recommendations for: {year_mode_ai}"
                 )
 
-                cols = st.columns(3)
+                # Render recommendations in explicit rows.
+                # Streamlit columns otherwise keep flowing vertically, so
+                # cards with different OTT content can become staggered.
+                cards_per_row = 3
 
-                for i, (_, movie) in enumerate(
-                    recommendations.iterrows()
-                ):
+                for row_start in range(0, len(recommendations), cards_per_row):
 
-                    with cols[i % 3]:
+                    row_movies = recommendations.iloc[
+                        row_start:row_start + cards_per_row
+                    ]
+                    row_columns = st.columns(cards_per_row, gap="medium")
 
-                        movie_card(
-                            movie,
-                            f"ai_recommend_{i}"
+                    for column, (_, movie) in zip(
+                        row_columns, row_movies.iterrows()
+                    ):
+
+                        card_index = row_start + row_movies.index.get_loc(
+                            movie.name
                         )
 
-                        render_recommendation_ott(
-                            str(movie["title"]),
-                            ott_region
-                        )
+                        with column:
 
-                        if "similarity" in movie.index:
-
-                            score = float(movie["similarity"])
-                            score = max(0.0, min(1.0, score))
-
-                            st.progress(score)
-
-                            st.caption(
-                                f"Similarity score: {score:.1%}"
+                            movie_card(
+                                movie,
+                                f"ai_recommend_{card_index}"
                             )
+
+                            render_recommendation_ott(
+                                str(movie["title"]),
+                                ott_region
+                            )
+
+                            if "similarity" in movie.index:
+
+                                score = float(movie["similarity"])
+                                score = max(0.0, min(1.0, score))
+
+                                st.progress(score)
+
+                                st.caption(
+                                    f"Similarity score: {score:.1%}"
+                                )
 
                 st.caption(
                     "Similarity scores measure text-feature similarity, "
