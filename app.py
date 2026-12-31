@@ -545,6 +545,21 @@ def reset_discover_filters():
             max(available_years)
         )
 
+def select_ai_movie(movie_title):
+    """Select a recommendation seed and clear the search before rerun."""
+    st.session_state["selected_movie"] = movie_title
+    st.session_state["tmdb_details_movie"] = None
+    st.session_state["ai_recommendations_requested"] = False
+    st.session_state["ai_movie_search_query"] = ""
+
+
+def clear_ai_movie_selection():
+    """Clear the selected movie and reset the AI search before rerun."""
+    st.session_state["selected_movie"] = None
+    st.session_state["ai_recommendations_requested"] = False
+    st.session_state["ai_movie_search_query"] = ""
+
+
 def section_heading(label, title, subtitle=""):
     st.markdown(
         f"""
@@ -1149,16 +1164,13 @@ elif page == "🤖 AI Recommendations":
                     result_label = (
                         f"🎬 {result_title} · {result_year or 'Year unknown'}"
                     )
-                    if st.button(
+                    st.button(
                         result_label,
                         key=f"ai_search_result_{result_index}",
-                        use_container_width=True
-                    ):
-                        st.session_state.selected_movie = result_title
-                        st.session_state["tmdb_details_movie"] = None
-                        st.session_state["ai_recommendations_requested"] = False
-                        st.session_state["ai_movie_search_query"] = ""
-                        st.rerun()
+                        use_container_width=True,
+                        on_click=select_ai_movie,
+                        args=(result_title,)
+                    )
 
     chosen_existing = st.session_state.get("selected_movie")
     if chosen_existing:
@@ -1169,11 +1181,11 @@ elif page == "🤖 AI Recommendations":
             f'🎞️ {html.escape(chosen_existing)}</div></div>',
             unsafe_allow_html=True
         )
-        if st.button("✕ Change selected movie", key="change_ai_selected_movie"):
-            st.session_state.selected_movie = None
-            st.session_state["ai_recommendations_requested"] = False
-            st.session_state["ai_movie_search_query"] = ""
-            st.rerun()
+        st.button(
+            "✕ Change selected movie",
+            key="change_ai_selected_movie",
+            on_click=clear_ai_movie_selection
+        )
 
     # --------------------------------------------------------
     # RECOMMENDATION YEAR FILTERS
