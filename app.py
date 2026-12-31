@@ -823,6 +823,7 @@ defaults = {
     "Navigation": "🏠 Home",
     "tmdb_details_movie": None,
     "ai_recommendations_requested": False,
+    "discover_genres": [],
     "discover_genre": "All Genres"
 }
 
@@ -830,6 +831,14 @@ for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
 
+# Keep the selected genres as a list.
+# This also handles older sessions from the single-genre version.
+if not isinstance(st.session_state["discover_genres"], list):
+    old_genre = st.session_state.get("discover_genre", "All Genres")
+
+    st.session_state["discover_genres"] = (
+        [] if old_genre == "All Genres" else [old_genre]
+    )
 
 # Process Home quick-navigation requests BEFORE creating
 # the navigation radio widget.
@@ -845,8 +854,6 @@ if st.session_state.get("home_navigation"):
 
     if destination in destinations:
         st.session_state["Navigation"] = destinations[destination]
-
-
 # ============================================================
 # HELPER FUNCTIONS
 # ============================================================
