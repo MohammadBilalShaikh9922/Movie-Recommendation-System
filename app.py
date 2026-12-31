@@ -20,6 +20,7 @@ from tmdb_ui import (
     render_movie_details_dialog,
     render_movie_poster,
 )
+from tmdb_client import get_movie_watch_providers
 
 
 # ============================================================
@@ -30,7 +31,7 @@ st.set_page_config(
     page_title="CineMatch AI | Discover Your Next Story",
     page_icon="🎬",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 
@@ -79,13 +80,73 @@ p, label, span {
     font-family: 'DM Sans', sans-serif;
 }
 
+/* The application uses a horizontal navigation bar instead of a sidebar. */
 [data-testid="stSidebar"] {
-    background: #0d121c;
-    border-right: 1px solid rgba(255,255,255,.07);
+    display: none;
 }
 
-[data-testid="stSidebar"] .block-container {
-    padding-top: 1.5rem;
+.top-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 13px 20px;
+    margin: 0 0 28px 0;
+    background: rgba(15, 21, 32, .94);
+    border: 1px solid rgba(233,180,76,.22);
+    border-radius: 18px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.22);
+}
+
+.top-navigation-brand {
+    color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.top-navigation-brand span {
+    color: var(--gold);
+}
+
+.top-navigation-caption {
+    color: #8995a8;
+    font-size: 8px;
+    letter-spacing: 2px;
+    margin-top: 2px;
+}
+
+div[role="radiogroup"] {
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+div[role="radiogroup"] label {
+    background: #182131;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin: 0;
+}
+
+div[role="radiogroup"] label:has(input:checked) {
+    background: rgba(233,180,76,.16);
+    border-color: rgba(233,180,76,.55);
+}
+
+div[role="radiogroup"] label p {
+    color: #e8edf5;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .top-navigation {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px;
+    }
 }
 
 .hero {
@@ -377,7 +438,8 @@ defaults = {
     "random_movie": None,
     "discover_page": 1,
     "Navigation": "🏠 Home",
-    "tmdb_details_movie": None
+    "tmdb_details_movie": None,
+    "ai_recommendations_requested": False
 }
 
 for key, value in defaults.items():
@@ -537,26 +599,80 @@ def format_movie_choice(title, movie_details):
     return f"{title}  |  {year_text}  |  {genre}"
 
 
+def render_recommendation_ott(title, region):
+    """Render compact, region-specific OTT availability for a movie."""
+    providers = get_movie_watch_providers(title, region)
+
+    if not providers:
+        st.caption("📺 No streaming listings found for this country.")
+        return
+
+    category_labels = [
+        ("flatrate", "Stream"),
+        ("free", "Free"),
+        ("ads", "With ads"),
+        ("rent", "Rent"),
+        ("buy", "Buy"),
+    ]
+
+    entries = []
+    seen = set()
+
+    for category, label in category_labels:
+        category_providers = providers.get(category, []) or []
+        names = []
+        for provider in category_providers:
+            name = str(provider.get("provider_name", "")).strip()
+            if name and name.lower() not in seen:
+                seen.add(name.lower())
+                names.append(name)
+        if names:
+            entries.append((label, names))
+
+    if not entries:
+        st.caption("📺 No streaming listings found for this country.")
+        return
+
+    st.markdown(
+        '<div style="font-size:11px;font-weight:800;letter-spacing:1px;'
+        'color:#e9b44c;margin:7px 0 5px;">📺 WHERE TO WATCH</div>',
+        unsafe_allow_html=True
+    )
+
+    for label, names in entries:
+        safe_names = ", ".join(html.escape(name) for name in names[:5])
+        st.markdown(
+            f'<div style="font-size:11px;color:#c4ccda;margin:2px 0;">'
+            f'<span style="color:#e9b44c;font-weight:700;">{html.escape(label)}:</span> '
+            f'{safe_names}</div>',
+            unsafe_allow_html=True
+        )
+
+    watch_link = providers.get("link")
+    if watch_link and str(watch_link).startswith("https://"):
+        st.markdown(
+            f'<a href="{html.escape(str(watch_link), quote=True)}" '
+            'target="_blank" rel="noopener noreferrer" '
+            'style="font-size:10px;color:#ffd477;text-decoration:none;">'
+            'View all viewing options ↗</a>',
+            unsafe_allow_html=True
+        )
+
+
 # ============================================================
-# SIDEBAR NAVIGATION
+# TOP NAVIGATION
 # ============================================================
 
-with st.sidebar:
+nav_left, nav_right = st.columns([1.05, 3.4])
 
+with nav_left:
     st.markdown("""
-    <div style="padding:8px 0 28px;">
-        <div style="font-size:35px;">🎬</div>
-        <div style="font-size:25px;font-weight:800;color:white;">
-            CINE<span style="color:#e9b44c;">MATCH</span>
-        </div>
-        <div style="font-size:9px;letter-spacing:3px;color:#8995a8;">
-            THE MOVIE DISCOVERY EXPERIENCE
-        </div>
+    <div class="top-navigation-brand">🎬 CINE<span>MATCH</span>
+        <div class="top-navigation-caption">THE MOVIE DISCOVERY EXPERIENCE</div>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("### EXPLORE")
-
+with nav_right:
     page = st.radio(
         "Navigation",
         [
@@ -567,32 +683,16 @@ with st.sidebar:
             "📊 Analytics"
         ],
         key="Navigation",
+        horizontal=True,
         label_visibility="collapsed"
     )
 
-    st.divider()
-
-    st.markdown("### YOUR COLLECTION")
-
-    st.metric(
-        "Saved Movies",
-        len(st.session_state.watchlist)
-    )
-
-    st.caption("Your watchlist is stored for this app session.")
-
-    st.divider()
-
-    st.markdown("""
-    <div style="color:#e9b44c;font-size:11px;font-weight:800;">
-        CINE<span style="color:white;">MATCH</span> AI
-    </div>
-    <div style="color:#7f8a9e;font-size:10px;line-height:1.8;">
-        Discover more.<br>
-        Explore stories.<br>
-        Find your next favorite.
-    </div>
-    """, unsafe_allow_html=True)
+st.markdown(
+    f'<div style="color:#8995a8;font-size:10px;text-align:right;'
+    f'margin-top:-18px;margin-bottom:18px;">'
+    f'❤️ {len(st.session_state.watchlist)} SAVED MOVIES</div>',
+    unsafe_allow_html=True
+)
 
 
 # ============================================================
@@ -943,32 +1043,73 @@ elif page == "🤖 AI Recommendations":
     """, unsafe_allow_html=True)
 
     # --------------------------------------------------------
-    # SEARCHABLE MOVIE SELECTOR
+    # CINEMATIC MOVIE SEARCH
     # --------------------------------------------------------
 
-    movie_options = movies["title"].drop_duplicates().tolist()
+    st.markdown("""
+    <div class="feature-panel">
+        <div class="section-label">PICK YOUR STARTING POINT</div>
+        <div class="feature-title">What movie are you in the mood for?</div>
+        <div class="small-note">
+            Search your collection and choose a title to unlock tailored recommendations.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    movie_details = (
-        movies.drop_duplicates(subset=["title"])
-        .set_index("title")
+    search_query_ai = st.text_input(
+        "Search movies",
+        placeholder="🔎  Type a movie title — e.g. Interstellar, The Dark Knight...",
+        key="ai_movie_search_query"
     )
 
-    selected_movie = st.selectbox(
-        "🔎 Search and choose a movie",
-        options=movie_options,
-        format_func=lambda title: format_movie_choice(
-            title,
-            movie_details
-        ),
-        index=None,
-        placeholder="Start typing a movie name...",
-        key="ai_movie_selector"
-    )
+    selected_movie = None
+    if search_query_ai.strip():
+        search_matches = movies[
+            movies["title"].str.contains(
+                re.escape(search_query_ai.strip()),
+                case=False,
+                na=False
+            )
+        ].head(8)
 
-    st.caption(
-        "Start typing a movie title to find it quickly. "
-        "The dropdown also displays its release year and genre."
-    )
+        if search_matches.empty:
+            st.info("No matching movie found. Try another title.")
+        else:
+            st.caption(f"{len(search_matches)} matching title(s) — choose one:")
+            result_cols = st.columns(2)
+            for result_index, (_, result_movie) in enumerate(search_matches.iterrows()):
+                with result_cols[result_index % 2]:
+                    result_title = str(result_movie["title"])
+                    result_year = extract_year(result_title)
+                    result_genre = str(result_movie["genre"])
+                    result_label = (
+                        f"🎬 {result_title} · {result_year or 'Year unknown'}"
+                    )
+                    if st.button(
+                        result_label,
+                        key=f"ai_search_result_{result_index}",
+                        use_container_width=True
+                    ):
+                        st.session_state.selected_movie = result_title
+                        st.session_state["tmdb_details_movie"] = None
+                        st.session_state["ai_recommendations_requested"] = False
+                        st.session_state["ai_movie_search_query"] = ""
+                        st.rerun()
+
+    chosen_existing = st.session_state.get("selected_movie")
+    if chosen_existing:
+        st.markdown(
+            f'<div class="feature-panel" style="padding:15px 19px;">'
+            f'<div class="section-label">SELECTED FOR RECOMMENDATIONS</div>'
+            f'<div style="font-size:19px;font-weight:800;color:white;">'
+            f'🎞️ {html.escape(chosen_existing)}</div></div>',
+            unsafe_allow_html=True
+        )
+        if st.button("✕ Change selected movie", key="change_ai_selected_movie"):
+            st.session_state.selected_movie = None
+            st.session_state["ai_recommendations_requested"] = False
+            st.session_state["ai_movie_search_query"] = ""
+            st.rerun()
 
     # --------------------------------------------------------
     # RECOMMENDATION YEAR FILTERS
@@ -1017,27 +1158,37 @@ elif page == "🤖 AI Recommendations":
     # GENERATE RECOMMENDATIONS
     # --------------------------------------------------------
 
+    ott_regions = {
+        "India": "IN",
+        "United States": "US",
+        "United Kingdom": "GB",
+        "Canada": "CA",
+        "Australia": "AU",
+    }
+
+    ott_country = st.selectbox(
+        "🌍 Show OTT availability in",
+        list(ott_regions.keys()),
+        index=0,
+        key="ai_ott_country"
+    )
+    ott_region = ott_regions[ott_country]
+
     if st.button(
         "✨ Discover Similar Movies",
         use_container_width=True,
         key="generate_ai_recommendations"
     ):
-
-        if selected_movie is None:
-            st.warning("Please choose a movie first.")
-
+        if not st.session_state.get("selected_movie"):
+            st.warning("Search for a movie and select one first.")
         else:
-            st.session_state.selected_movie = selected_movie
+            st.session_state["ai_recommendations_requested"] = True
 
-            # Close the previous movie's details panel
-            # when a new movie is selected.
-            if (
-                st.session_state.get("tmdb_details_movie")
-                != selected_movie
-            ):
-                st.session_state["tmdb_details_movie"] = None
-
-    chosen = st.session_state.selected_movie
+    chosen = (
+        st.session_state.selected_movie
+        if st.session_state.get("ai_recommendations_requested")
+        else None
+    )
 
     if chosen:
 
@@ -1151,6 +1302,11 @@ elif page == "🤖 AI Recommendations":
                         movie_card(
                             movie,
                             f"ai_recommend_{i}"
+                        )
+
+                        render_recommendation_ott(
+                            str(movie["title"]),
+                            ott_region
                         )
 
                         if "similarity" in movie.index:
