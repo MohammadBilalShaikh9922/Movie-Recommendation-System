@@ -2,7 +2,7 @@
 # ============================================================
 # CINEMATCH AI
 # PREMIUM MOVIE DISCOVERY PLATFORM
-# Version 4.3 - TMDB Movie Details Integration
+# Version 4.4 - Premium Genre Explorer
 # ============================================================
 
 import html
@@ -80,10 +80,14 @@ p, label, span {
     font-family: 'DM Sans', sans-serif;
 }
 
-/* The application uses a horizontal navigation bar instead of a sidebar. */
+/* Hide sidebar */
 [data-testid="stSidebar"] {
     display: none;
 }
+
+/* ============================================================
+   TOP NAVIGATION
+   ============================================================ */
 
 .top-navigation-brand {
     color: #f8f8fb;
@@ -109,7 +113,6 @@ p, label, span {
     margin-top: 7px;
 }
 
-/* Premium glass navigation shell */
 div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) {
     align-items: center;
     gap: 20px;
@@ -212,6 +215,9 @@ div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiog
     }
 }
 
+/* ============================================================
+   HOME HERO
+   ============================================================ */
 
 .hero {
     position: relative;
@@ -269,6 +275,10 @@ div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiog
     position: relative;
     z-index: 1;
 }
+
+/* ============================================================
+   GENERAL COMPONENTS
+   ============================================================ */
 
 .section-heading {
     font-family: 'Space Grotesk', sans-serif;
@@ -418,6 +428,108 @@ hr {
     font-size: 11px;
 }
 
+/* ============================================================
+   PREMIUM GENRE EXPLORER
+   ============================================================ */
+
+.genre-explorer {
+    padding: 22px 23px 18px;
+    margin: 17px 0 21px;
+    border: 1px solid rgba(233,180,76,.23);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 95% 0%, rgba(233,180,76,.08), transparent 30%),
+        linear-gradient(145deg, rgba(25,34,49,.96), rgba(15,22,34,.98));
+    box-shadow: 0 14px 38px rgba(0,0,0,.17);
+}
+
+.genre-explorer-kicker {
+    color: #e9b44c;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    margin-bottom: 8px;
+}
+
+.genre-explorer-title {
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.genre-explorer-copy {
+    color: #929caf;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.genre-selection-status {
+    display: inline-block;
+    margin: 14px 0 5px;
+    padding: 7px 12px;
+    border: 1px solid rgba(233,180,76,.28);
+    border-radius: 30px;
+    background: rgba(233,180,76,.08);
+    color: #ffd477;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.st-key-genre-tile-active .stButton > button {
+    min-height: 82px;
+    width: 100%;
+    white-space: pre-wrap;
+    border: 1px solid rgba(255,212,119,.75);
+    border-radius: 15px;
+    background:
+        linear-gradient(135deg, rgba(233,180,76,.27), rgba(214,155,50,.13));
+    color: #ffe1a0;
+    box-shadow:
+        0 7px 20px rgba(233,180,76,.09),
+        inset 0 0 0 1px rgba(233,180,76,.08);
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 800;
+}
+
+.st-key-genre-tile-idle .stButton > button {
+    min-height: 82px;
+    width: 100%;
+    white-space: pre-wrap;
+    border: 1px solid rgba(255,255,255,.085);
+    border-radius: 15px;
+    background:
+        linear-gradient(145deg, #1a2433, #111925);
+    color: #e3e8f0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 700;
+}
+
+.st-key-genre-tile-idle .stButton > button:hover {
+    border-color: rgba(233,180,76,.55);
+    background:
+        linear-gradient(145deg, rgba(233,180,76,.15), #172130);
+    color: #ffd477;
+}
+
+.genre-tile-caption {
+    color: #8794a8;
+    font-size: 10px;
+    text-align: center;
+    margin-top: -7px;
+    margin-bottom: 8px;
+}
+
+.genre-explorer-divider {
+    height: 1px;
+    margin: 17px 0;
+    background: linear-gradient(90deg, transparent, rgba(233,180,76,.22), transparent);
+}
+
 @media (max-width: 700px) {
     .hero {
         padding: 30px 23px;
@@ -436,10 +548,27 @@ hr {
     .section-heading {
         font-size: 24px;
     }
+
+    .genre-explorer {
+        padding: 17px 13px;
+    }
+
+    .genre-explorer-title {
+        font-size: 19px;
+    }
+
+    .st-key-genre-tile-active .stButton > button,
+    .st-key-genre-tile-idle .stButton > button {
+        min-height: 72px;
+        font-size: 11px;
+        padding: 7px 4px;
+    }
 }
 
+/* ============================================================
+   CINEMATIC AI RECOMMENDATION STUDIO
+   ============================================================ */
 
-/* Cinematic AI recommendation studio */
 .ai-hero {
     position: relative;
     overflow: hidden;
@@ -454,6 +583,7 @@ hr {
         linear-gradient(118deg, #1b2434 0%, #101725 54%, #0b111d 100%);
     box-shadow: 0 22px 65px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.05);
 }
+
 .ai-hero:after {
     content: "AI";
     position: absolute;
@@ -467,6 +597,7 @@ hr {
     color: rgba(255,212,119,.055);
     pointer-events: none;
 }
+
 .ai-hero-kicker {
     color: #ffd477;
     font-size: 10px;
@@ -474,6 +605,7 @@ hr {
     letter-spacing: 3px;
     margin-bottom: 15px;
 }
+
 .ai-hero-title {
     position: relative;
     z-index: 1;
@@ -485,9 +617,11 @@ hr {
     font-weight: 800;
     letter-spacing: -1.5px;
 }
+
 .ai-hero-title span {
     color: #f0bd58;
 }
+
 .ai-hero-copy {
     position: relative;
     z-index: 1;
@@ -497,6 +631,7 @@ hr {
     font-size: 13px;
     line-height: 1.8;
 }
+
 .ai-hero-tags {
     position: relative;
     z-index: 1;
@@ -505,6 +640,7 @@ hr {
     gap: 8px;
     margin-top: 22px;
 }
+
 .ai-hero-tag {
     padding: 7px 11px;
     border: 1px solid rgba(233,180,76,.22);
@@ -514,6 +650,7 @@ hr {
     font-size: 10px;
     font-weight: 700;
 }
+
 .ai-search-panel {
     padding: 23px 25px 19px;
     margin: 0 0 20px;
@@ -522,6 +659,7 @@ hr {
     background: linear-gradient(145deg, rgba(25,34,49,.96), rgba(15,22,34,.98));
     box-shadow: 0 14px 38px rgba(0,0,0,.19);
 }
+
 .ai-search-heading {
     color: #fff;
     font-family: 'Space Grotesk', sans-serif;
@@ -529,11 +667,13 @@ hr {
     font-weight: 700;
     margin-bottom: 5px;
 }
+
 .ai-search-copy {
     color: #9da9bc;
     font-size: 12px;
     margin-bottom: 14px;
 }
+
 .ai-selected-panel {
     padding: 16px 19px;
     margin: 12px 0 18px;
@@ -541,6 +681,7 @@ hr {
     border-radius: 16px;
     background: linear-gradient(110deg, rgba(24,77,63,.28), rgba(20,30,43,.92));
 }
+
 .ai-selected-label {
     color: #7ce0b4;
     font-size: 9px;
@@ -548,12 +689,14 @@ hr {
     letter-spacing: 2px;
     margin-bottom: 6px;
 }
+
 .ai-selected-title {
     color: white;
     font-family: 'Space Grotesk', sans-serif;
     font-size: 19px;
     font-weight: 700;
 }
+
 .ai-control-panel {
     padding: 17px 19px 7px;
     margin: 14px 0 18px;
@@ -561,6 +704,7 @@ hr {
     border-radius: 16px;
     background: rgba(17,23,36,.76);
 }
+
 .ai-results-heading {
     display: flex;
     align-items: center;
@@ -571,26 +715,45 @@ hr {
     font-weight: 700;
     margin: 8px 0 3px;
 }
+
 .ai-results-heading span {
     color: #f0bd58;
 }
+
 .ai-results-subtitle {
     color: #96a2b5;
     font-size: 12px;
     margin-bottom: 17px;
 }
+
 .ai-search-panel + div[data-testid="stTextInput"] label {
     color: #d9e0eb;
     font-weight: 700;
 }
+
 div[data-testid="stButton"] button[kind="secondary"] {
     min-height: 44px;
 }
+
 @media (max-width: 700px) {
-    .ai-hero { padding: 27px 23px; min-height: 220px; }
-    .ai-hero:after { right: 2%; top: 5px; font-size: 115px; }
-    .ai-hero-title { font-size: 34px; }
-    .ai-search-panel { padding: 19px 17px; }
+    .ai-hero {
+        padding: 27px 23px;
+        min-height: 220px;
+    }
+
+    .ai-hero:after {
+        right: 2%;
+        top: 5px;
+        font-size: 115px;
+    }
+
+    .ai-hero-title {
+        font-size: 34px;
+    }
+
+    .ai-search-panel {
+        padding: 19px 17px;
+    }
 }
 
 </style>
@@ -659,7 +822,8 @@ defaults = {
     "discover_page": 1,
     "Navigation": "🏠 Home",
     "tmdb_details_movie": None,
-    "ai_recommendations_requested": False
+    "ai_recommendations_requested": False,
+    "discover_genre": "All Genres"
 }
 
 for key, value in defaults.items():
@@ -668,7 +832,7 @@ for key, value in defaults.items():
 
 
 # Process Home quick-navigation requests BEFORE creating
-# the sidebar radio widget.
+# the navigation radio widget.
 
 if st.session_state.get("home_navigation"):
     destination = st.session_state.pop("home_navigation")
@@ -701,6 +865,13 @@ def reset_discover_filters():
             max(available_years)
         )
 
+
+def select_discover_genre(genre):
+    """Update the selected genre before Streamlit reruns the page."""
+    st.session_state["discover_genre"] = genre
+    st.session_state["discover_results_page"] = 1
+
+
 def select_ai_movie(movie_title):
     """Select a recommendation seed and clear the search before rerun."""
     st.session_state["selected_movie"] = movie_title
@@ -727,7 +898,6 @@ def section_heading(label, title, subtitle=""):
     )
 
 
-
 def movie_card(movie, key, show_add=True):
 
     title = str(movie["title"])
@@ -742,7 +912,7 @@ def movie_card(movie, key, show_add=True):
 
     # Display the cached TMDB poster and rating.
     render_movie_poster(title)
-    
+
     # Open the full movie information in a popup.
     if st.button(
         "🎬 View Details",
@@ -818,6 +988,62 @@ def apply_genre_filter(data, selected_genre):
     ]
 
 
+def get_genre_count(genre):
+    """Count unique movie titles belonging to a genre."""
+
+    if genre == "All Genres":
+        return len(movies)
+
+    matching = movies["genre"].fillna("").apply(
+        lambda value: genre in [
+            item.strip()
+            for item in str(value).split(",")
+        ]
+    )
+
+    return int(matching.sum())
+
+
+def get_genre_icon(genre):
+
+    icons = {
+        "Action": "💥",
+        "Adventure": "🧭",
+        "Animation": "✨",
+        "Children": "🧸",
+        "Comedy": "😂",
+        "Crime": "🕵️",
+        "Documentary": "🎥",
+        "Drama": "🎭",
+        "Fantasy": "🪄",
+        "Film-Noir": "🌑",
+        "Horror": "👻",
+        "IMAX": "🎞️",
+        "Musical": "🎵",
+        "Mystery": "🔍",
+        "Romance": "❤️",
+        "Sci-Fi": "🚀",
+        "Thriller": "⚡",
+        "War": "🛡️",
+        "Western": "🤠",
+        "Unknown": "🎬"
+    }
+
+    return icons.get(str(genre), "🎬")
+
+
+def get_genre_key(genre):
+    """Create a safe, stable key for genre tile containers."""
+
+    safe = re.sub(
+        r"[^a-zA-Z0-9_-]",
+        "-",
+        str(genre).lower()
+    )
+
+    return safe.strip("-") or "genre"
+
+
 def format_movie_choice(title, movie_details):
 
     movie = movie_details.loc[title]
@@ -836,6 +1062,7 @@ def format_movie_choice(title, movie_details):
 
 def render_recommendation_ott(title, region):
     """Render compact, region-specific OTT availability for a movie."""
+
     providers = get_movie_watch_providers(title, region)
 
     if not providers:
@@ -854,13 +1081,18 @@ def render_recommendation_ott(title, region):
     seen = set()
 
     for category, label in category_labels:
+
         category_providers = providers.get(category, []) or []
         names = []
+
         for provider in category_providers:
+
             name = str(provider.get("provider_name", "")).strip()
+
             if name and name.lower() not in seen:
                 seen.add(name.lower())
                 names.append(name)
+
         if names:
             entries.append((label, names))
 
@@ -875,7 +1107,12 @@ def render_recommendation_ott(title, region):
     )
 
     for label, names in entries:
-        safe_names = ", ".join(html.escape(name) for name in names[:5])
+
+        safe_names = ", ".join(
+            html.escape(name)
+            for name in names[:5]
+        )
+
         st.markdown(
             f'<div style="font-size:11px;color:#c4ccda;margin:2px 0;">'
             f'<span style="color:#e9b44c;font-weight:700;">{html.escape(label)}:</span> '
@@ -884,7 +1121,9 @@ def render_recommendation_ott(title, region):
         )
 
     watch_link = providers.get("link")
+
     if watch_link and str(watch_link).startswith("https://"):
+
         st.markdown(
             f'<a href="{html.escape(str(watch_link), quote=True)}" '
             'target="_blank" rel="noopener noreferrer" '
@@ -894,6 +1133,107 @@ def render_recommendation_ott(title, region):
         )
 
 
+def render_genre_explorer():
+    """Display the interactive genre selection tile grid."""
+
+    selected_genre = st.session_state.get(
+        "discover_genre",
+        "All Genres"
+    )
+
+    st.markdown("""
+    <div class="genre-explorer">
+        <div class="genre-explorer-kicker">
+            EXPLORE BY CATEGORY
+        </div>
+        <div class="genre-explorer-title">
+            What are you in the mood for?
+        </div>
+        <div class="genre-explorer-copy">
+            Choose a genre to explore movies that match your mood.
+            Select a category to instantly filter the collection.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # All Movies tile.
+    all_columns = st.columns(4)
+
+    with all_columns[0]:
+
+        all_active = selected_genre == "All Genres"
+
+        all_container_key = (
+            "genre-tile-active-all"
+            if all_active
+            else "genre-tile-idle-all"
+        )
+
+        with st.container(
+            key=all_container_key,
+            border=True
+        ):
+
+            st.button(
+                f"🎬  All Movies\n{len(movies):,} titles",
+                key="discover_genre_all",
+                type="primary" if all_active else "secondary",
+                use_container_width=True,
+                on_click=select_discover_genre,
+                args=("All Genres",)
+            )
+
+    # Remaining genre tiles.
+    genres = sorted(
+        [str(genre) for genre in available_genres],
+        key=lambda value: value.lower()
+    )
+
+    genre_columns = st.columns(4)
+
+    for index, genre in enumerate(genres):
+
+        column = genre_columns[index % 4]
+
+        icon = get_genre_icon(genre)
+        count = get_genre_count(genre)
+
+        is_active = selected_genre == genre
+
+        safe_key = get_genre_key(genre)
+
+        container_key = (
+            f"genre-tile-active-{safe_key}"
+            if is_active
+            else f"genre-tile-idle-{safe_key}"
+        )
+
+        with column:
+
+            with st.container(
+                key=container_key,
+                border=True
+            ):
+
+                st.button(
+                    f"{icon}  {genre}\n{count:,} movies",
+                    key=f"discover_genre_{safe_key}",
+                    type="primary" if is_active else "secondary",
+                    use_container_width=True,
+                    on_click=select_discover_genre,
+                    args=(genre,)
+                )
+
+    st.markdown(
+        f"""
+        <div class="genre-selection-status">
+            ✓ Currently exploring: {html.escape(selected_genre)}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
 # ============================================================
 # TOP NAVIGATION
 # ============================================================
@@ -901,6 +1241,7 @@ def render_recommendation_ott(title, region):
 nav_left, nav_right = st.columns([1.05, 3.4])
 
 with nav_left:
+
     st.markdown("""
     <div class="top-navigation-brand">🎬 CINE<span>MATCH</span>
         <div class="top-navigation-caption">THE MOVIE DISCOVERY EXPERIENCE</div>
@@ -908,6 +1249,7 @@ with nav_left:
     """, unsafe_allow_html=True)
 
 with nav_right:
+
     page = st.radio(
         "Navigation",
         [
@@ -971,6 +1313,7 @@ if page == "🏠 Home":
     q1, q2, q3 = st.columns(3)
 
     with q1:
+
         st.markdown("""
         <div class="feature-panel">
             <div style="font-size:29px;">🔎</div>
@@ -990,6 +1333,7 @@ if page == "🏠 Home":
             st.rerun()
 
     with q2:
+
         st.markdown("""
         <div class="feature-panel">
             <div style="font-size:29px;">🤖</div>
@@ -1009,6 +1353,7 @@ if page == "🏠 Home":
             st.rerun()
 
     with q3:
+
         st.markdown("""
         <div class="feature-panel">
             <div style="font-size:29px;">❤️</div>
@@ -1039,6 +1384,7 @@ if page == "🏠 Home":
         "🎲 Pick a Random Movie",
         use_container_width=True
     ):
+
         random_index = random.randrange(len(movies))
         st.session_state.random_movie = movies.iloc[random_index]["title"]
 
@@ -1106,18 +1452,23 @@ elif page == "🔎 Discover":
         key="discover_search_query"
     )
 
+    # --------------------------------------------------------
+    # GENRE EXPLORER
+    # --------------------------------------------------------
+
+    render_genre_explorer()
+
+    selected_genre = st.session_state.get(
+        "discover_genre",
+        "All Genres"
+    )
+
     st.markdown("#### Refine Your Search")
 
-    f1, f2, f3 = st.columns(3)
+    f1, f2 = st.columns(2)
 
     with f1:
-        selected_genre = st.selectbox(
-            "Genre",
-            ["All Genres"] + available_genres,
-            key="discover_genre"
-        )
 
-    with f2:
         year_mode = st.selectbox(
             "Release Year",
             [
@@ -1129,7 +1480,8 @@ elif page == "🔎 Discover":
             key="discover_year_mode"
         )
 
-    with f3:
+    with f2:
+
         sort_mode = st.selectbox(
             "Sort Results",
             [
@@ -1169,6 +1521,10 @@ elif page == "🔎 Discover":
         use_container_width=True
     )
 
+    # --------------------------------------------------------
+    # APPLY FILTERS
+    # --------------------------------------------------------
+
     filtered = recommender.search_movies(query).copy()
 
     filtered["year"] = filtered["title"].apply(extract_year)
@@ -1195,12 +1551,15 @@ elif page == "🔎 Discover":
         filtered = filtered[filtered["year"].isna()]
 
     if sort_mode == "Title A–Z":
+
         filtered = filtered.sort_values("title")
 
     elif sort_mode == "Title Z–A":
+
         filtered = filtered.sort_values("title", ascending=False)
 
     elif sort_mode == "Newest First":
+
         filtered = filtered.sort_values(
             "year",
             ascending=False,
@@ -1208,6 +1567,7 @@ elif page == "🔎 Discover":
         )
 
     elif sort_mode == "Oldest First":
+
         filtered = filtered.sort_values(
             "year",
             ascending=True,
@@ -1295,7 +1655,9 @@ elif page == "🤖 AI Recommendations":
     )
 
     selected_movie = None
+
     if search_query_ai.strip():
+
         search_matches = movies[
             movies["title"].str.contains(
                 re.escape(search_query_ai.strip()),
@@ -1305,18 +1667,31 @@ elif page == "🤖 AI Recommendations":
         ].head(8)
 
         if search_matches.empty:
+
             st.info("No matching movie found. Try another title.")
+
         else:
-            st.caption(f"{len(search_matches)} matching title(s) — choose one:")
+
+            st.caption(
+                f"{len(search_matches)} matching title(s) — choose one:"
+            )
+
             result_cols = st.columns(2)
-            for result_index, (_, result_movie) in enumerate(search_matches.iterrows()):
+
+            for result_index, (_, result_movie) in enumerate(
+                search_matches.iterrows()
+            ):
+
                 with result_cols[result_index % 2]:
+
                     result_title = str(result_movie["title"])
                     result_year = extract_year(result_title)
                     result_genre = str(result_movie["genre"])
+
                     result_label = (
                         f"🎬 {result_title} · {result_year or 'Year unknown'}"
                     )
+
                     st.button(
                         result_label,
                         key=f"ai_search_result_{result_index}",
@@ -1326,7 +1701,9 @@ elif page == "🤖 AI Recommendations":
                     )
 
     chosen_existing = st.session_state.get("selected_movie")
+
     if chosen_existing:
+
         st.markdown(
             f'<div class="ai-selected-panel">'
             f'<div class="ai-selected-label">✓ YOUR STARTING MOVIE IS SELECTED</div>'
@@ -1334,6 +1711,7 @@ elif page == "🤖 AI Recommendations":
             f'</div>',
             unsafe_allow_html=True
         )
+
         st.button(
             "✕ Change selected movie",
             key="change_ai_selected_movie",
@@ -1395,7 +1773,7 @@ elif page == "🤖 AI Recommendations":
     )
 
     # --------------------------------------------------------
-    # GENERATE RECOMMENDATIONS
+    # OTT COUNTRY
     # --------------------------------------------------------
 
     ott_regions = {
@@ -1412,16 +1790,25 @@ elif page == "🤖 AI Recommendations":
         index=0,
         key="ai_ott_country"
     )
+
     ott_region = ott_regions[ott_country]
+
+    # --------------------------------------------------------
+    # GENERATE RECOMMENDATIONS
+    # --------------------------------------------------------
 
     if st.button(
         "✨ Discover Similar Movies",
         use_container_width=True,
         key="generate_ai_recommendations"
     ):
+
         if not st.session_state.get("selected_movie"):
+
             st.warning("Search for a movie and select one first.")
+
         else:
+
             st.session_state["ai_recommendations_requested"] = True
 
     chosen = (
@@ -1431,10 +1818,6 @@ elif page == "🤖 AI Recommendations":
     )
 
     if chosen:
-
-        # ----------------------------------------------------
-        # SELECTED MOVIE
-        # ----------------------------------------------------
 
         st.divider()
 
@@ -1478,7 +1861,6 @@ elif page == "🤖 AI Recommendations":
                 extract_year
             )
 
-            # Ensure genre is available for the movie cards.
             if "genre" not in recommendations.columns:
 
                 genre_lookup = movies.set_index("title")["genre"]
@@ -1488,7 +1870,6 @@ elif page == "🤖 AI Recommendations":
                     .fillna("Unknown")
                 )
 
-            # Apply year filter.
             if year_mode_ai == "Choose a Year" and selected_year_ai is not None:
 
                 recommendations = recommendations[
@@ -1532,21 +1913,27 @@ elif page == "🤖 AI Recommendations":
                     unsafe_allow_html=True
                 )
 
-                # Render recommendations in explicit rows.
-                # Streamlit columns otherwise keep flowing vertically, so
-                # cards with different OTT content can become staggered.
+                # Render recommendations in explicit rows of three.
                 cards_per_row = 3
 
-                for row_start in range(0, len(recommendations), cards_per_row):
+                for row_start in range(
+                    0,
+                    len(recommendations),
+                    cards_per_row
+                ):
 
                     row_movies = recommendations.iloc[
                         row_start:row_start + cards_per_row
                     ]
-                    row_columns = st.columns(cards_per_row, gap="medium")
 
-                    for offset, (column, (_, movie)) in enumerate(zip(
-                        row_columns, row_movies.iterrows()
-                    )):
+                    row_columns = st.columns(
+                        cards_per_row,
+                        gap="medium"
+                    )
+
+                    for offset, (column, (_, movie)) in enumerate(
+                        zip(row_columns, row_movies.iterrows())
+                    ):
 
                         card_index = row_start + offset
 
@@ -1645,9 +2032,11 @@ elif page == "❤️ Watchlist":
             )
 
         elif sort_watchlist == "Title A–Z":
+
             saved_movies = saved_movies.sort_values("title")
 
         elif sort_watchlist == "Newest First":
+
             saved_movies = saved_movies.sort_values(
                 "year",
                 ascending=False,
@@ -1655,6 +2044,7 @@ elif page == "❤️ Watchlist":
             )
 
         elif sort_watchlist == "Oldest First":
+
             saved_movies = saved_movies.sort_values(
                 "year",
                 ascending=True,
