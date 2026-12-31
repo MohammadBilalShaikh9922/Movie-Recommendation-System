@@ -437,6 +437,162 @@ hr {
         font-size: 24px;
     }
 }
+
+
+/* Cinematic AI recommendation studio */
+.ai-hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 245px;
+    padding: 34px 38px;
+    margin: 8px 0 22px;
+    border-radius: 25px;
+    border: 1px solid rgba(233,180,76,.34);
+    background:
+        radial-gradient(circle at 82% 35%, rgba(233,180,76,.22), transparent 23%),
+        radial-gradient(circle at 68% 90%, rgba(91,112,190,.20), transparent 34%),
+        linear-gradient(118deg, #1b2434 0%, #101725 54%, #0b111d 100%);
+    box-shadow: 0 22px 65px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.ai-hero:after {
+    content: "AI";
+    position: absolute;
+    right: 5%;
+    top: -40px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 190px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -16px;
+    color: rgba(255,212,119,.055);
+    pointer-events: none;
+}
+.ai-hero-kicker {
+    color: #ffd477;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    margin-bottom: 15px;
+}
+.ai-hero-title {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(31px, 4vw, 48px);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+}
+.ai-hero-title span {
+    color: #f0bd58;
+}
+.ai-hero-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 650px;
+    margin-top: 13px;
+    color: #b4bfd0;
+    font-size: 13px;
+    line-height: 1.8;
+}
+.ai-hero-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+}
+.ai-hero-tag {
+    padding: 7px 11px;
+    border: 1px solid rgba(233,180,76,.22);
+    border-radius: 30px;
+    background: rgba(255,255,255,.045);
+    color: #e4e9f1;
+    font-size: 10px;
+    font-weight: 700;
+}
+.ai-search-panel {
+    padding: 23px 25px 19px;
+    margin: 0 0 20px;
+    border: 1px solid rgba(233,180,76,.25);
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgba(25,34,49,.96), rgba(15,22,34,.98));
+    box-shadow: 0 14px 38px rgba(0,0,0,.19);
+}
+.ai-search-heading {
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+.ai-search-copy {
+    color: #9da9bc;
+    font-size: 12px;
+    margin-bottom: 14px;
+}
+.ai-selected-panel {
+    padding: 16px 19px;
+    margin: 12px 0 18px;
+    border: 1px solid rgba(76,195,145,.34);
+    border-radius: 16px;
+    background: linear-gradient(110deg, rgba(24,77,63,.28), rgba(20,30,43,.92));
+}
+.ai-selected-label {
+    color: #7ce0b4;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+}
+.ai-selected-title {
+    color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+}
+.ai-control-panel {
+    padding: 17px 19px 7px;
+    margin: 14px 0 18px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    background: rgba(17,23,36,.76);
+}
+.ai-results-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 25px;
+    font-weight: 700;
+    margin: 8px 0 3px;
+}
+.ai-results-heading span {
+    color: #f0bd58;
+}
+.ai-results-subtitle {
+    color: #96a2b5;
+    font-size: 12px;
+    margin-bottom: 17px;
+}
+.ai-search-panel + div[data-testid="stTextInput"] label {
+    color: #d9e0eb;
+    font-weight: 700;
+}
+div[data-testid="stButton"] button[kind="secondary"] {
+    min-height: 44px;
+}
+@media (max-width: 700px) {
+    .ai-hero { padding: 27px 23px; min-height: 220px; }
+    .ai-hero:after { right: 2%; top: 5px; font-size: 115px; }
+    .ai-hero-title { font-size: 34px; }
+    .ai-search-panel { padding: 19px 17px; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -1104,33 +1260,30 @@ elif page == "🔎 Discover":
 
 elif page == "🤖 AI Recommendations":
 
-    section_heading(
-        "INTELLIGENT MOVIE DISCOVERY",
-        "Your Personal Recommendation Engine",
-        "Choose a movie you enjoy and discover similar titles."
-    )
-
     st.markdown("""
-    <div class="feature-panel">
-        <div class="feature-title">🧠 How CineMatch AI Works</div>
-        <div class="small-note">
-            The content-based recommendation engine compares movie text
-            features using TF-IDF vectorization and cosine similarity.
-            It finds titles with similar characteristics in the dataset.
+    <div class="ai-hero">
+        <div class="ai-hero-kicker">CINEMATIC INTELLIGENCE · YOUR NEXT WATCH STARTS HERE</div>
+        <div class="ai-hero-title">Find your next <span>favourite story.</span></div>
+        <div class="ai-hero-copy">
+            Tell CineMatch what you loved. Our content-based recommendation engine
+            explores movie similarities and brings your next watch-worthy discoveries
+            into one place.
+        </div>
+        <div class="ai-hero-tags">
+            <span class="ai-hero-tag">✦ AI-powered discovery</span>
+            <span class="ai-hero-tag">◉ Similarity matching</span>
+            <span class="ai-hero-tag">▣ Streaming availability</span>
         </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # --------------------------------------------------------
-    # CINEMATIC MOVIE SEARCH
-    # --------------------------------------------------------
-
     st.markdown("""
-    <div class="feature-panel">
-        <div class="section-label">PICK YOUR STARTING POINT</div>
-        <div class="feature-title">What movie are you in the mood for?</div>
-        <div class="small-note">
-            Search your collection and choose a title to unlock tailored recommendations.
+    <div class="ai-search-panel">
+        <div class="section-label">01 / CHOOSE YOUR INSPIRATION</div>
+        <div class="ai-search-heading">Which movie should we start with?</div>
+        <div class="ai-search-copy">
+            Search the collection and select a title. We’ll build a collection of
+            similar movies around your choice.
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -1175,10 +1328,10 @@ elif page == "🤖 AI Recommendations":
     chosen_existing = st.session_state.get("selected_movie")
     if chosen_existing:
         st.markdown(
-            f'<div class="feature-panel" style="padding:15px 19px;">'
-            f'<div class="section-label">SELECTED FOR RECOMMENDATIONS</div>'
-            f'<div style="font-size:19px;font-weight:800;color:white;">'
-            f'🎞️ {html.escape(chosen_existing)}</div></div>',
+            f'<div class="ai-selected-panel">'
+            f'<div class="ai-selected-label">✓ YOUR STARTING MOVIE IS SELECTED</div>'
+            f'<div class="ai-selected-title">🎞️ {html.escape(chosen_existing)}</div>'
+            f'</div>',
             unsafe_allow_html=True
         )
         st.button(
@@ -1191,7 +1344,18 @@ elif page == "🤖 AI Recommendations":
     # RECOMMENDATION YEAR FILTERS
     # --------------------------------------------------------
 
-    st.markdown("#### 📅 Filter Recommendations by Release Year")
+    st.markdown("""
+    <div class="ai-control-panel">
+        <div class="section-label">02 / PERSONALISE YOUR DISCOVERIES</div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;
+                    font-weight:700;color:#f5f6fa;margin-bottom:5px;">
+            Fine-tune your movie night
+        </div>
+        <div class="small-note">
+            Set a release period and choose the country for streaming availability.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
     year_mode_ai = st.selectbox(
         "Release Year",
@@ -1360,11 +1524,12 @@ elif page == "🤖 AI Recommendations":
             else:
 
                 st.markdown(
-                    f"### {len(recommendations)} Suggested Movies"
-                )
-
-                st.caption(
-                    f"Showing recommendations for: {year_mode_ai}"
+                    f'<div class="ai-results-heading"><span>✦</span> '
+                    f'{len(recommendations)} discoveries for you</div>'
+                    f'<div class="ai-results-subtitle">'
+                    f'Curated from your starting movie · Filter: '
+                    f'{html.escape(year_mode_ai)}</div>',
+                    unsafe_allow_html=True
                 )
 
                 # Render recommendations in explicit rows.
@@ -1379,13 +1544,11 @@ elif page == "🤖 AI Recommendations":
                     ]
                     row_columns = st.columns(cards_per_row, gap="medium")
 
-                    for column, (_, movie) in zip(
+                    for offset, (column, (_, movie)) in enumerate(zip(
                         row_columns, row_movies.iterrows()
-                    ):
+                    )):
 
-                        card_index = row_start + row_movies.index.get_loc(
-                            movie.name
-                        )
+                        card_index = row_start + offset
 
                         with column:
 
