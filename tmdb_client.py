@@ -158,6 +158,75 @@ def get_movie_details(movie_id):
     return _get_movie_details_cached(movie_id, api_key)
 
 
+@st.cache_data(ttl=21600, show_spinner=False)
+def _get_watch_providers_cached(movie_id, region, api_key):
+    """
+    Retrieve streaming availability for a movie.
+
+    TMDB returns provider categories such as:
+    flatrate, free, ads, rent and buy.
+    """
+
+    if not api_key or not movie_id:
+        return {}
+
+    try:
+        response = requests.get(
+            f"{TMDB_BASE_URL}/movie/{movie_id}/watch/providers",
+            params={"api_key": api_key},
+            timeout=15,
+        )
+
+        response.raise_for_status()
+
+        results = response.json().get("results", {})
+
+        return results.get(region.upper(), {}) or {}
+
+    except (requests.RequestException, ValueError, TypeError):
+        return {}
+
+
+def get_watch_providers(movie_id, region="IN"):
+    """
+    Get OTT providers for a movie in the requested region.
+
+    India is the default region.
+    """
+
+    api_key = get_api_key()
+
+    if not api_key or not movie_id:
+        return {}
+
+    region = str(region or "IN").strip().upper()
+
+    if len(region) != 2:
+        region = "IN"
+
+    return _get_watch_providers_cached(
+        movie_id,
+        region,
+        api_key,
+    )
+
+
+def get_movie_watch_providers(title, region="IN"):
+    """Find a movie and retrieve its regional OTT availability."""
+
+    movie = search_movie(title)
+
+    if not movie:
+        return {}
+
+    movie_id = movie.get("id")
+
+    if not movie_id:
+        return {}
+
+    return get_watch_providers(movie_id, region)
+
+
 def get_poster_url(poster_path):
     """Build a TMDB poster URL."""
 
