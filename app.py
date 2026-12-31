@@ -1,8 +1,7 @@
-
 # ============================================================
 # CINEMATCH AI
 # PREMIUM MOVIE DISCOVERY PLATFORM
-# Version 4.4 - Premium Genre Explorer
+# Version 4.5 - Multi-Genre Discovery & UI Restoration
 # ============================================================
 
 import html
@@ -698,6 +697,54 @@ hr {
 }
 
 .ai-control-panel {
+    padding: 20px 23px;
+    margin: 18px 0;
+    border: 1px solid rgba(233,180,76,.20);
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(25,34,49,.92), rgba(15,22,34,.96));
+}
+
+.ai-results-heading {
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 25px;
+    font-weight: 800;
+    margin: 8px 0 5px;
+}
+
+.ai-results-heading span {
+    color: #ffd477;
+}
+
+.ai-results-subtitle {
+    color: #929caf;
+    font-size: 12px;
+    margin-bottom: 18px;
+}
+
+@media (max-width: 700px) {
+    .ai-hero {
+        padding: 27px 23px;
+        min-height: 220px;
+    }
+
+    .ai-hero:after {
+        right: 2%;
+        top: 5px;
+        font-size: 115px;
+    }
+
+    .ai-hero-title {
+        font-size: 34px;
+    }
+
+    .ai-search-panel {
+        padding: 19px 17px;
+    }
+}
+
+</style>
+""", unsafe_allow_html=True)
     padding: 17px 19px 7px;
     margin: 14px 0 18px;
     border: 1px solid rgba(255,255,255,.08);
@@ -823,7 +870,6 @@ defaults = {
     "Navigation": "🏠 Home",
     "tmdb_details_movie": None,
     "ai_recommendations_requested": False,
-    "discover_genres": [],
     "discover_genre": "All Genres"
 }
 
@@ -831,9 +877,12 @@ for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
 
-# Keep the selected genres as a list.
-# This also handles older sessions from the single-genre version.
-if not isinstance(st.session_state["discover_genres"], list):
+# Migrate older single-genre sessions without overwriting
+# a previously selected multi-genre list.
+if (
+    "discover_genres" not in st.session_state
+    or not isinstance(st.session_state["discover_genres"], list)
+):
     old_genre = st.session_state.get("discover_genre", "All Genres")
 
     st.session_state["discover_genres"] = (
@@ -854,6 +903,8 @@ if st.session_state.get("home_navigation"):
 
     if destination in destinations:
         st.session_state["Navigation"] = destinations[destination]
+
+
 # ============================================================
 # DISCOVER FILTER FUNCTIONS
 # ============================================================
@@ -903,7 +954,6 @@ def select_discover_genre(genre):
         selected[0] if len(selected) == 1 else "All Genres"
     )
 
-    # Return to the first results page after changing filters.
     st.session_state["discover_results_page"] = 1
 
 
@@ -913,10 +963,20 @@ def apply_genre_filter(data, selected_genres):
     Return movies matching ANY selected genre.
     """
 
+    if isinstance(selected_genres, str):
+        selected_genres = (
+            [] if selected_genres == "All Genres"
+            else [selected_genres]
+        )
+
+    selected_genres = {
+        str(genre).strip()
+        for genre in (selected_genres or [])
+        if str(genre).strip()
+    }
+
     if not selected_genres:
         return data
-
-    selected_genres = set(selected_genres)
 
     def matches_selected_genre(value):
         movie_genres = {
@@ -1011,14 +1071,10 @@ def render_genre_explorer():
 
         <div class="genre-explorer-copy">
             Select multiple genres to combine your interests.
-            Your collection will instantly update with matching movies.
+            Results include movies matching at least one selected genre.
         </div>
     </div>
     """, unsafe_allow_html=True)
-
-    # --------------------------------------------------------
-    # ALL MOVIES TILE
-    # --------------------------------------------------------
 
     all_columns = st.columns(4)
 
@@ -1046,10 +1102,6 @@ def render_genre_explorer():
                 on_click=select_discover_genre,
                 args=("All Genres",)
             )
-
-    # --------------------------------------------------------
-    # GENRE TILES
-    # --------------------------------------------------------
 
     genres = sorted(
         [str(genre) for genre in available_genres],
@@ -1094,20 +1146,10 @@ def render_genre_explorer():
                     args=(genre,)
                 )
 
-    # --------------------------------------------------------
-    # SELECTION STATUS
-    # --------------------------------------------------------
-
     if not selected_genres:
-
-        status_text = (
-            f"✓ Showing all {len(movies):,} movies"
-        )
-
+        status_text = f"✓ Showing all {len(movies):,} movies"
     else:
-
         selected_names = ", ".join(selected_genres)
-
         status_text = (
             f"✓ {len(selected_genres)} genres selected: "
             f"{selected_names}"
@@ -1121,6 +1163,186 @@ def render_genre_explorer():
         """,
         unsafe_allow_html=True
     )
+
+
+# ============================================================
+# SHARED UI HELPERS
+# ============================================================
+
+def section_heading(kicker, heading, subtitle=""):
+    """Render a consistent premium section heading."""
+
+    st.markdown(
+        f"""
+        <div style="margin: 8px 0 22px;">
+            <div class="section-label">
+                {html.escape(str(kicker))}
+            </div>
+            <div class="section-heading">
+                {html.escape(str(heading))}
+            </div>
+            <div class="section-subtitle">
+                {html.escape(str(subtitle))}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def select_ai_movie(title):
+    """Save the selected movie as the AI recommendation starting point."""
+
+    st.session_state["selected_movie"] = str(title)
+    st.session_state["ai_recommendations_requested"] = False
+
+
+def clear_ai_movie_selection():
+    """Clear the current AI recommendation starting movie."""
+
+    st.session_state["selected_movie"] = None
+    st.session_state["ai_recommendations_requested"] = False
+
+
+def movie_card(movie, key_prefix):
+    """Render one movie card with poster, details and watchlist action."""
+
+    title = str(movie.get("title", "Untitled"))
+    year = movie.get("year", extract_year(title))
+    genre = str(movie.get("genre", "Unknown") or "Unknown")
+    saved = title in st.session_state.get("watchlist", [])
+
+    with st.container(border=True):
+
+        render_movie_poster(title)
+
+        st.markdown(
+            f"""
+            <div style="min-height:58px;text-align:center;">
+                <div style="font-size:15px;font-weight:750;color:#f5f6fa;">
+                    {html.escape(title)}
+                </div>
+                <div style="font-size:11px;color:#aab3c2;margin-top:5px;">
+                    {html.escape(str(year or "Year unknown"))}
+                    &nbsp;·&nbsp; {html.escape(genre)}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        if st.button(
+            "✓ Saved to Watchlist" if saved else "＋ Add to Watchlist",
+            key=f"{key_prefix}_watchlist",
+            use_container_width=True,
+            type="primary" if saved else "secondary"
+        ):
+
+            if saved:
+                st.session_state["watchlist"] = [
+                    item
+                    for item in st.session_state["watchlist"]
+                    if item != title
+                ]
+            else:
+                st.session_state["watchlist"].append(title)
+
+            st.rerun()
+
+        if st.button(
+            "View Movie Details",
+            key=f"{key_prefix}_details",
+            use_container_width=True
+        ):
+            render_movie_details_dialog(title)
+
+
+def render_movie_grid(data, key_prefix):
+    """Render movie cards in a three-column grid."""
+
+    if data is None or data.empty:
+        st.info("No movies are available to display.")
+        return
+
+    columns_per_row = 3
+
+    for row_start in range(0, len(data), columns_per_row):
+
+        row = data.iloc[
+            row_start:row_start + columns_per_row
+        ]
+
+        columns = st.columns(columns_per_row, gap="medium")
+
+        for offset, (_, movie) in enumerate(row.iterrows()):
+
+            with columns[offset]:
+                movie_card(
+                    movie,
+                    f"{key_prefix}_{row_start + offset}"
+                )
+
+
+def render_recommendation_ott(title, region="IN"):
+    """Show streaming and rental providers for a recommended movie."""
+
+    try:
+        providers = get_movie_watch_providers(title, region)
+    except Exception:
+        providers = {}
+
+    provider_groups = [
+        ("flatrate", "Stream"),
+        ("free", "Free"),
+        ("ads", "With ads"),
+        ("rent", "Rent"),
+        ("buy", "Buy")
+    ]
+
+    available = []
+
+    for key, label in provider_groups:
+
+        entries = (
+            providers.get(key, [])
+            if isinstance(providers, dict)
+            else []
+        )
+
+        names = []
+
+        for provider in entries:
+            if (
+                isinstance(provider, dict)
+                and provider.get("provider_name")
+            ):
+                names.append(str(provider["provider_name"]))
+
+        if names:
+            available.append((label, names))
+
+    if not available:
+        st.caption(
+            "Streaming availability is not listed for this region."
+        )
+        return
+
+    st.markdown("**Where to watch**")
+
+    for label, names in available:
+        st.caption(f"{label}: " + " · ".join(names))
+
+    watch_link = (
+        providers.get("link")
+        if isinstance(providers, dict)
+        else None
+    )
+
+    if watch_link:
+        st.markdown(
+            f"[View streaming options]({watch_link})"
+        )
+
 
 # ============================================================
 # TOP NAVIGATION
@@ -1340,15 +1562,11 @@ elif page == "🔎 Discover":
         key="discover_search_query"
     )
 
-    # --------------------------------------------------------
-    # GENRE EXPLORER
-    # --------------------------------------------------------
-
     render_genre_explorer()
 
-    selected_genre = st.session_state.get(
-        "discover_genre",
-        "All Genres"
+    selected_genres = st.session_state.get(
+        "discover_genres",
+        []
     )
 
     st.markdown("#### Refine Your Search")
@@ -1398,26 +1616,45 @@ elif page == "🔎 Discover":
             "Select a release period",
             min_value=min(available_years),
             max_value=max(available_years),
-            value=(min(available_years), max(available_years)),
+            value=(
+                min(available_years),
+                max(available_years)
+            ),
             key="discover_year_range"
         )
 
-    st.button(
-        "↻ Reset All Filters",
-        key="reset_discover",
-        on_click=reset_discover_filters,
-        use_container_width=True
+    if st.button(
+        "↺ Reset All Filters",
+        key="discover_reset_filters",
+        use_container_width=False
+    ):
+        reset_discover_filters()
+        st.rerun()
+
+    filtered = movies.copy()
+
+    if query.strip():
+
+        query_lower = query.strip().lower()
+
+        filtered = filtered[
+            filtered["title"].str.lower().str.contains(
+                query_lower,
+                regex=False,
+                na=False
+            )
+            |
+            filtered["genre"].str.lower().str.contains(
+                query_lower,
+                regex=False,
+                na=False
+            )
+        ]
+
+    filtered = apply_genre_filter(
+        filtered,
+        selected_genres
     )
-
-    # --------------------------------------------------------
-    # APPLY FILTERS
-    # --------------------------------------------------------
-
-    filtered = recommender.search_movies(query).copy()
-
-    filtered["year"] = filtered["title"].apply(extract_year)
-
-    filtered = apply_genre_filter(filtered, selected_genre)
 
     if year_mode == "Choose a Year" and selected_year is not None:
 
@@ -1436,18 +1673,20 @@ elif page == "🔎 Discover":
 
     elif year_mode == "Unknown Year":
 
-        filtered = filtered[filtered["year"].isna()]
+        filtered = filtered[
+            filtered["year"].isna()
+        ]
 
     if sort_mode == "Title A–Z":
-
         filtered = filtered.sort_values("title")
 
     elif sort_mode == "Title Z–A":
-
-        filtered = filtered.sort_values("title", ascending=False)
+        filtered = filtered.sort_values(
+            "title",
+            ascending=False
+        )
 
     elif sort_mode == "Newest First":
-
         filtered = filtered.sort_values(
             "year",
             ascending=False,
@@ -1455,7 +1694,6 @@ elif page == "🔎 Discover":
         )
 
     elif sort_mode == "Oldest First":
-
         filtered = filtered.sort_values(
             "year",
             ascending=True,
@@ -1464,43 +1702,103 @@ elif page == "🔎 Discover":
 
     st.divider()
 
-    result_count = len(filtered)
+    st.markdown(
+        f"""
+        <div class="feature-panel">
+            <div class="section-label">YOUR DISCOVERY RESULTS</div>
+            <div style="font-size:28px;font-weight:800;color:white;">
+                {len(filtered):,} Movies Found
+            </div>
+            <div class="small-note">
+                Your results update automatically when you change filters.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
-    st.markdown(f"### {result_count:,} Movies Found")
-
-    if result_count == 0:
-
-        st.info(
-            "No movies match these filters. Try another search or reset your filters."
+    if filtered.empty:
+        st.warning(
+            "No movies match your current filters. "
+            "Try selecting different genres or resetting the filters."
         )
 
     else:
 
-        page_size = 60
-        total_pages = max(1, math.ceil(result_count / page_size))
+        page_size = 12
 
-        page_number = st.number_input(
-            "Results Page",
-            min_value=1,
-            max_value=total_pages,
-            value=1,
-            step=1,
-            key="discover_results_page"
+        total_pages = max(
+            1,
+            math.ceil(len(filtered) / page_size)
         )
 
-        start_index = (int(page_number) - 1) * page_size
+        current_page = min(
+            max(
+                1,
+                st.session_state.get("discover_results_page", 1)
+            ),
+            total_pages
+        )
 
-        page_movies = filtered.iloc[
-            start_index:start_index + page_size
+        st.session_state["discover_results_page"] = current_page
+
+        start_index = (current_page - 1) * page_size
+        end_index = start_index + page_size
+
+        visible_movies = filtered.iloc[
+            start_index:end_index
         ]
 
         st.caption(
-            f"Showing {start_index + 1:,}–"
-            f"{start_index + len(page_movies):,} of {result_count:,}"
+            f"Showing {start_index + 1}–"
+            f"{min(end_index, len(filtered))} "
+            f"of {len(filtered):,} movies"
         )
 
-        render_movie_grid(page_movies, f"discover_{start_index}")
+        render_movie_grid(
+            visible_movies,
+            f"discover_page_{current_page}"
+        )
 
+        if total_pages > 1:
+
+            st.divider()
+
+            previous_col, page_col, next_col = st.columns(
+                [1, 2, 1]
+            )
+
+            with previous_col:
+
+                if st.button(
+                    "← Previous",
+                    disabled=current_page <= 1,
+                    use_container_width=True
+                ):
+                    st.session_state["discover_results_page"] -= 1
+                    st.rerun()
+
+            with page_col:
+
+                st.markdown(
+                    f"""
+                    <div style="text-align:center;padding:10px;color:#aab4c5;">
+                        Page <b style="color:#ffd477;">{current_page}</b>
+                        of {total_pages}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+            with next_col:
+
+                if st.button(
+                    "Next →",
+                    disabled=current_page >= total_pages,
+                    use_container_width=True
+                ):
+                    st.session_state["discover_results_page"] += 1
+                    st.rerun()
 
 # ============================================================
 # AI RECOMMENDATIONS
@@ -1542,8 +1840,6 @@ elif page == "🤖 AI Recommendations":
         key="ai_movie_search_query"
     )
 
-    selected_movie = None
-
     if search_query_ai.strip():
 
         search_matches = movies[
@@ -1574,7 +1870,6 @@ elif page == "🤖 AI Recommendations":
 
                     result_title = str(result_movie["title"])
                     result_year = extract_year(result_title)
-                    result_genre = str(result_movie["genre"])
 
                     result_label = (
                         f"🎬 {result_title} · {result_year or 'Year unknown'}"
@@ -1717,20 +2012,12 @@ elif page == "🤖 AI Recommendations":
             unsafe_allow_html=True
         )
 
-        # ----------------------------------------------------
-        # TMDB MOVIE DETAILS
-        # ----------------------------------------------------
-
         if st.button(
             "🎬 View Full Movie Details",
             key="view_selected_tmdb_details",
             use_container_width=True
         ):
             render_movie_details_dialog(chosen)
-
-        # ----------------------------------------------------
-        # RECOMMENDATIONS
-        # ----------------------------------------------------
 
         recommendations = recommender.recommend(
             chosen,
@@ -1801,7 +2088,6 @@ elif page == "🤖 AI Recommendations":
                     unsafe_allow_html=True
                 )
 
-                # Render recommendations in explicit rows of three.
                 cards_per_row = 3
 
                 for row_start in range(
