@@ -85,69 +85,133 @@ p, label, span {
     display: none;
 }
 
-.top-navigation {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 13px 20px;
-    margin: 0 0 28px 0;
-    background: rgba(15, 21, 32, .94);
-    border: 1px solid rgba(233,180,76,.22);
-    border-radius: 18px;
-    box-shadow: 0 12px 35px rgba(0,0,0,.22);
-}
-
 .top-navigation-brand {
-    color: white;
+    color: #f8f8fb;
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 800;
+    letter-spacing: -.8px;
     white-space: nowrap;
+    line-height: 1.05;
+    padding: 3px 0;
 }
 
 .top-navigation-brand span {
-    color: var(--gold);
+    color: var(--gold-light);
+    text-shadow: 0 0 22px rgba(233,180,76,.24);
 }
 
 .top-navigation-caption {
-    color: #8995a8;
+    color: #7f8ba0;
     font-size: 8px;
-    letter-spacing: 2px;
-    margin-top: 2px;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    margin-top: 7px;
 }
 
-div[role="radiogroup"] {
-    gap: 7px;
+/* Premium glass navigation shell */
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) {
+    align-items: center;
+    gap: 20px;
+    padding: 15px 20px;
+    margin: 0 0 22px 0;
+    border: 1px solid rgba(233,180,76,.24);
+    border-radius: 19px;
+    background:
+        linear-gradient(115deg, rgba(25,32,46,.97), rgba(13,19,29,.96));
+    box-shadow:
+        0 14px 42px rgba(0,0,0,.28),
+        inset 0 1px 0 rgba(255,255,255,.045);
+    position: relative;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand):after {
+    content: "";
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(233,180,76,.45), transparent);
+    pointer-events: none;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) > div {
+    min-width: 0;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
     flex-wrap: wrap;
 }
 
-div[role="radiogroup"] label {
-    background: #182131;
-    border: 1px solid rgba(255,255,255,.07);
-    border-radius: 10px;
-    padding: 8px 12px;
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label {
+    min-height: 38px;
+    padding: 8px 13px;
     margin: 0;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: rgba(255,255,255,.025);
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
 }
 
-div[role="radiogroup"] label:has(input:checked) {
-    background: rgba(233,180,76,.16);
-    border-color: rgba(233,180,76,.55);
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label:hover {
+    background: rgba(233,180,76,.09);
+    border-color: rgba(233,180,76,.22);
+    transform: translateY(-1px);
 }
 
-div[role="radiogroup"] label p {
-    color: #e8edf5;
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label:has(input:checked) {
+    background: linear-gradient(135deg, rgba(233,180,76,.2), rgba(233,180,76,.09));
+    border-color: rgba(233,180,76,.52);
+    box-shadow: inset 0 0 0 1px rgba(233,180,76,.06), 0 5px 16px rgba(0,0,0,.16);
+}
+
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label p {
+    color: #b9c2d0;
     font-size: 12px;
     font-weight: 700;
+    white-space: nowrap;
+}
+
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label:has(input:checked) p {
+    color: var(--gold-light);
+}
+
+div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label > div:first-child {
+    display: none;
 }
 
 @media (max-width: 900px) {
-    .top-navigation {
+    div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) {
         align-items: flex-start;
         flex-direction: column;
-        padding: 14px;
+        gap: 13px;
+        padding: 15px;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] {
+        justify-content: flex-start;
     }
 }
+
+@media (max-width: 520px) {
+    div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] {
+        gap: 5px;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label {
+        padding: 7px 9px;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(.top-navigation-brand) div[role="radiogroup"] label p {
+        font-size: 11px;
+    }
+}
+
 
 .hero {
     position: relative;
