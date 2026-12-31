@@ -15,6 +15,10 @@ from tmdb_client import (
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w185"
 
 
+# ==========================================================
+# MOVIE POSTER
+# ==========================================================
+
 def render_movie_poster(title):
     """Display a centered TMDB poster and rating."""
 
@@ -106,6 +110,10 @@ def render_movie_poster(title):
     )
 
 
+# ==========================================================
+# OTT / STREAMING PROVIDERS
+# ==========================================================
+
 def render_watch_providers(movie_id, region="IN", watch_link=None):
     """Display regional streaming, rental and purchase options."""
 
@@ -113,17 +121,53 @@ def render_watch_providers(movie_id, region="IN", watch_link=None):
     st.markdown("### 📺 Where to Watch")
 
     st.caption(
-        f"Streaming availability for region: {region.upper()}"
+        "Find streaming, rental and purchase options for this movie."
     )
 
-    providers = get_watch_providers(movie_id, region)
+    region_options = {
+        "India": "IN",
+        "United States": "US",
+        "United Kingdom": "GB",
+        "Canada": "CA",
+        "Australia": "AU",
+    }
 
-    if not providers:
+    selected_region = st.selectbox(
+        "Select your country",
+        options=list(region_options.keys()),
+        index=0 if region == "IN" else 0,
+        key=f"ott_region_{movie_id}"
+    )
+
+    region_code = region_options[selected_region]
+
+    if not movie_id:
+        st.warning("Movie identification is unavailable.")
+        return
+
+    try:
+        with st.spinner("Checking streaming availability..."):
+            providers = get_watch_providers(
+                movie_id,
+                region_code
+            )
+
+    except Exception as error:
+        st.warning(
+            "We couldn't retrieve OTT availability right now."
+        )
+        st.caption(f"Technical information: {error}")
+        return
+
+    if not isinstance(providers, dict) or not providers:
         st.info(
-            "OTT availability is currently unavailable for this movie "
-            "in the selected region."
+            f"No OTT availability information was returned for "
+            f"{selected_region}."
         )
         return
+
+    # TMDB provides the regional link inside this response.
+    watch_link = watch_link or providers.get("link")
 
     categories = [
         ("flatrate", "▶ Subscription Streaming"),
@@ -172,27 +216,35 @@ def render_watch_providers(movie_id, region="IN", watch_link=None):
                 st.caption(provider_name)
 
     if not found_provider:
-        st.info("No providers were listed for this movie.")
+        st.info(
+            f"TMDB did not list any streaming, rental or purchase "
+            f"providers for this movie in {selected_region}."
+        )
 
     if watch_link:
         st.link_button(
-            "🌐 Open Streaming Options",
+            "🌐 View All Streaming Options",
             watch_link,
             use_container_width=True
         )
 
     st.caption(
-        "OTT availability is supplied by TMDB and may change. "
-        "Check the provider for current subscription and regional access."
+        "Availability is provided by TMDB and may change. "
+        "Please check the streaming provider for current access."
     )
 
 
+# ==========================================================
+# COMPLETE MOVIE DETAILS
+# ==========================================================
+
 def _render_movie_details_content(title):
-    """Render complete movie information and OTT availability."""
+    """Render movie information, cast and OTT availability."""
 
     if not get_api_key():
         st.warning(
-            "TMDB API key not found. Please check Streamlit Cloud Secrets."
+            "TMDB API key not found. "
+            "Please check Streamlit Cloud Secrets."
         )
         return
 
@@ -218,7 +270,10 @@ def _render_movie_details_content(title):
 
     with left:
         if poster_url:
-            st.image(poster_url, use_container_width=True)
+            st.image(
+                poster_url,
+                use_container_width=True
+            )
         else:
             st.markdown("### 🎞️")
             st.caption("Poster unavailable")
@@ -253,7 +308,9 @@ def _render_movie_details_content(title):
         ]
 
         st.markdown("**Genres**")
-        st.write(" · ".join(genres) if genres else "Unavailable")
+        st.write(
+            " · ".join(genres) if genres else "Unavailable"
+        )
 
         crew = details.get("credits", {}).get("crew", [])
 
@@ -264,8 +321,11 @@ def _render_movie_details_content(title):
         ]
 
         st.markdown("**Director**")
-        st.write(", ".join(directors) if directors else "Unavailable")
+        st.write(
+            ", ".join(directors) if directors else "Unavailable"
+        )
 
+    # Story overview
     st.divider()
 
     st.markdown("### 📖 Story Overview")
@@ -278,6 +338,7 @@ def _render_movie_details_content(title):
         else "No synopsis is available for this movie."
     )
 
+    # Main cast
     st.markdown("### 🌟 Main Cast")
 
     cast = details.get("credits", {}).get("cast", [])
@@ -300,24 +361,37 @@ def _render_movie_details_content(title):
     else:
         st.caption("Cast information unavailable.")
 
+    # OTT section
+    st.divider()
+
     render_watch_providers(
         movie_id=details.get("id"),
-        region="IN",
-        watch_link=details.get("watch/providers", {}).get("link")
+        region="IN"
     )
 
     st.caption(
         "Movie information and images provided by TMDB. "
-        "This product uses the TMDB API but is not endorsed or certified by TMDB."
+        "This product uses the TMDB API but is not endorsed "
+        "or certified by TMDB."
     )
 
+
+# ==========================================================
+# MOVIE DETAILS POPUP
+# ==========================================================
 
 @st.dialog("🎬 Movie Details", width="large")
 def render_movie_details_dialog(title):
     """Open movie information in a popup dialog."""
+
     _render_movie_details_content(title)
 
 
+# ==========================================================
+# INLINE MOVIE DETAILS
+# ==========================================================
+
 def render_movie_details(title):
     """Keep the existing inline movie-details display available."""
+
     _render_movie_details_content(title)
