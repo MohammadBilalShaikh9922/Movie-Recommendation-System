@@ -855,11 +855,12 @@ if st.session_state.get("home_navigation"):
     if destination in destinations:
         st.session_state["Navigation"] = destinations[destination]
 # ============================================================
-# HELPER FUNCTIONS
+# DISCOVER FILTER FUNCTIONS
 # ============================================================
 
 def reset_discover_filters():
     st.session_state["discover_search_query"] = ""
+    st.session_state["discover_genres"] = []
     st.session_state["discover_genre"] = "All Genres"
     st.session_state["discover_year_mode"] = "All Years"
     st.session_state["discover_sort"] = "Title A–Z"
@@ -874,124 +875,60 @@ def reset_discover_filters():
 
 
 def select_discover_genre(genre):
-    """Update the selected genre before Streamlit reruns the page."""
-    st.session_state["discover_genre"] = genre
+    """
+    Toggle genre selection.
+
+    Selecting All Genres clears every selected genre.
+    Selecting a genre adds it.
+    Clicking an already selected genre removes it.
+    """
+
+    selected = list(
+        st.session_state.get("discover_genres", [])
+    )
+
+    if genre == "All Genres":
+        selected = []
+
+    elif genre in selected:
+        selected.remove(genre)
+
+    else:
+        selected.append(genre)
+
+    st.session_state["discover_genres"] = selected
+
+    # Backward-compatible state value.
+    st.session_state["discover_genre"] = (
+        selected[0] if len(selected) == 1 else "All Genres"
+    )
+
+    # Return to the first results page after changing filters.
     st.session_state["discover_results_page"] = 1
 
 
-def select_ai_movie(movie_title):
-    """Select a recommendation seed and clear the search before rerun."""
-    st.session_state["selected_movie"] = movie_title
-    st.session_state["tmdb_details_movie"] = None
-    st.session_state["ai_recommendations_requested"] = False
-    st.session_state["ai_movie_search_query"] = ""
+def apply_genre_filter(data, selected_genres):
+    """
+    OR filtering:
+    Return movies matching ANY selected genre.
+    """
 
-
-def clear_ai_movie_selection():
-    """Clear the selected movie and reset the AI search before rerun."""
-    st.session_state["selected_movie"] = None
-    st.session_state["ai_recommendations_requested"] = False
-    st.session_state["ai_movie_search_query"] = ""
-
-
-def section_heading(label, title, subtitle=""):
-    st.markdown(
-        f"""
-        <div class="section-label">{html.escape(label)}</div>
-        <div class="section-heading">{html.escape(title)}</div>
-        <div class="section-subtitle">{html.escape(subtitle)}</div>
-        """,
-        unsafe_allow_html=True
-    )
-
-
-def movie_card(movie, key, show_add=True):
-
-    title = str(movie["title"])
-    genre = str(movie["genre"])
-
-    year = movie.get("year")
-
-    if pd.isna(year):
-        year_text = "Year unavailable"
-    else:
-        year_text = str(int(year))
-
-    # Display the cached TMDB poster and rating.
-    render_movie_poster(title)
-
-    # Open the full movie information in a popup.
-    if st.button(
-        "🎬 View Details",
-        key=f"details_{key}",
-        use_container_width=True
-    ):
-        render_movie_details_dialog(title)
-
-    st.markdown(
-        f"""
-        <div class="movie-card">
-            <div class="movie-title">{html.escape(title)}</div>
-            <span class="movie-genre">{html.escape(genre)}</span>
-            <div class="movie-year">◷ {html.escape(year_text)}</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    if show_add:
-
-        is_saved = title in st.session_state.watchlist
-
-        button_label = (
-            "✓ Saved · Remove"
-            if is_saved
-            else "＋ Add to Watchlist"
-        )
-
-        if st.button(
-            button_label,
-            key=f"watch_{key}",
-            use_container_width=True
-        ):
-
-            if is_saved:
-                st.session_state.watchlist.remove(title)
-                st.toast("Removed from your watchlist.")
-
-            else:
-                st.session_state.watchlist.append(title)
-                st.toast("Added to your watchlist!")
-
-            st.rerun()
-
-
-def render_movie_grid(data, key_prefix, columns_count=3):
-
-    if data.empty:
-        st.info("No movies to display.")
-        return
-
-    cols = st.columns(columns_count)
-
-    for i, (_, movie) in enumerate(data.iterrows()):
-
-        with cols[i % columns_count]:
-            movie_card(movie, f"{key_prefix}_{i}")
-
-
-def apply_genre_filter(data, selected_genre):
-
-    if selected_genre == "All Genres":
+    if not selected_genres:
         return data
 
+    selected_genres = set(selected_genres)
+
+    def matches_selected_genre(value):
+        movie_genres = {
+            item.strip()
+            for item in str(value).split(",")
+            if item.strip()
+        }
+
+        return bool(movie_genres.intersection(selected_genres))
+
     return data[
-        data["genre"].fillna("").apply(
-            lambda value: selected_genre in [
-                item.strip()
-                for item in str(value).split(",")
-            ]
-        )
+        data["genre"].fillna("").apply(matches_selected_genre)
     ]
 
 
@@ -1051,101 +988,15 @@ def get_genre_key(genre):
     return safe.strip("-") or "genre"
 
 
-def format_movie_choice(title, movie_details):
-
-    movie = movie_details.loc[title]
-
-    year = extract_year(title)
-    genre = movie["genre"]
-
-    year_text = (
-        str(year)
-        if year is not None
-        else "Year unknown"
-    )
-
-    return f"{title}  |  {year_text}  |  {genre}"
-
-
-def render_recommendation_ott(title, region):
-    """Render compact, region-specific OTT availability for a movie."""
-
-    providers = get_movie_watch_providers(title, region)
-
-    if not providers:
-        st.caption("📺 No streaming listings found for this country.")
-        return
-
-    category_labels = [
-        ("flatrate", "Stream"),
-        ("free", "Free"),
-        ("ads", "With ads"),
-        ("rent", "Rent"),
-        ("buy", "Buy"),
-    ]
-
-    entries = []
-    seen = set()
-
-    for category, label in category_labels:
-
-        category_providers = providers.get(category, []) or []
-        names = []
-
-        for provider in category_providers:
-
-            name = str(provider.get("provider_name", "")).strip()
-
-            if name and name.lower() not in seen:
-                seen.add(name.lower())
-                names.append(name)
-
-        if names:
-            entries.append((label, names))
-
-    if not entries:
-        st.caption("📺 No streaming listings found for this country.")
-        return
-
-    st.markdown(
-        '<div style="font-size:11px;font-weight:800;letter-spacing:1px;'
-        'color:#e9b44c;margin:7px 0 5px;">📺 WHERE TO WATCH</div>',
-        unsafe_allow_html=True
-    )
-
-    for label, names in entries:
-
-        safe_names = ", ".join(
-            html.escape(name)
-            for name in names[:5]
-        )
-
-        st.markdown(
-            f'<div style="font-size:11px;color:#c4ccda;margin:2px 0;">'
-            f'<span style="color:#e9b44c;font-weight:700;">{html.escape(label)}:</span> '
-            f'{safe_names}</div>',
-            unsafe_allow_html=True
-        )
-
-    watch_link = providers.get("link")
-
-    if watch_link and str(watch_link).startswith("https://"):
-
-        st.markdown(
-            f'<a href="{html.escape(str(watch_link), quote=True)}" '
-            'target="_blank" rel="noopener noreferrer" '
-            'style="font-size:10px;color:#ffd477;text-decoration:none;">'
-            'View all viewing options ↗</a>',
-            unsafe_allow_html=True
-        )
-
+# ============================================================
+# PREMIUM MULTI-GENRE EXPLORER
+# ============================================================
 
 def render_genre_explorer():
-    """Display the interactive genre selection tile grid."""
+    """Display interactive multi-select genre tiles."""
 
-    selected_genre = st.session_state.get(
-        "discover_genre",
-        "All Genres"
+    selected_genres = list(
+        st.session_state.get("discover_genres", [])
     )
 
     st.markdown("""
@@ -1153,22 +1004,27 @@ def render_genre_explorer():
         <div class="genre-explorer-kicker">
             EXPLORE BY CATEGORY
         </div>
+
         <div class="genre-explorer-title">
             What are you in the mood for?
         </div>
+
         <div class="genre-explorer-copy">
-            Choose a genre to explore movies that match your mood.
-            Select a category to instantly filter the collection.
+            Select multiple genres to combine your interests.
+            Your collection will instantly update with matching movies.
         </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # All Movies tile.
+    # --------------------------------------------------------
+    # ALL MOVIES TILE
+    # --------------------------------------------------------
+
     all_columns = st.columns(4)
 
     with all_columns[0]:
 
-        all_active = selected_genre == "All Genres"
+        all_active = len(selected_genres) == 0
 
         all_container_key = (
             "genre-tile-active-all"
@@ -1182,7 +1038,8 @@ def render_genre_explorer():
         ):
 
             st.button(
-                f"🎬  All Movies\n{len(movies):,} titles",
+                f"{'✓ ' if all_active else ''}🎬 All Movies\n"
+                f"{len(movies):,} titles",
                 key="discover_genre_all",
                 type="primary" if all_active else "secondary",
                 use_container_width=True,
@@ -1190,7 +1047,10 @@ def render_genre_explorer():
                 args=("All Genres",)
             )
 
-    # Remaining genre tiles.
+    # --------------------------------------------------------
+    # GENRE TILES
+    # --------------------------------------------------------
+
     genres = sorted(
         [str(genre) for genre in available_genres],
         key=lambda value: value.lower()
@@ -1205,7 +1065,7 @@ def render_genre_explorer():
         icon = get_genre_icon(genre)
         count = get_genre_count(genre)
 
-        is_active = selected_genre == genre
+        is_active = genre in selected_genres
 
         safe_key = get_genre_key(genre)
 
@@ -1222,8 +1082,11 @@ def render_genre_explorer():
                 border=True
             ):
 
+                selection_icon = "✓ " if is_active else ""
+
                 st.button(
-                    f"{icon}  {genre}\n{count:,} movies",
+                    f"{selection_icon}{icon}  {genre}\n"
+                    f"{count:,} movies",
                     key=f"discover_genre_{safe_key}",
                     type="primary" if is_active else "secondary",
                     use_container_width=True,
@@ -1231,15 +1094,33 @@ def render_genre_explorer():
                     args=(genre,)
                 )
 
+    # --------------------------------------------------------
+    # SELECTION STATUS
+    # --------------------------------------------------------
+
+    if not selected_genres:
+
+        status_text = (
+            f"✓ Showing all {len(movies):,} movies"
+        )
+
+    else:
+
+        selected_names = ", ".join(selected_genres)
+
+        status_text = (
+            f"✓ {len(selected_genres)} genres selected: "
+            f"{selected_names}"
+        )
+
     st.markdown(
         f"""
         <div class="genre-selection-status">
-            ✓ Currently exploring: {html.escape(selected_genre)}
+            {html.escape(status_text)}
         </div>
         """,
         unsafe_allow_html=True
     )
-
 
 # ============================================================
 # TOP NAVIGATION
